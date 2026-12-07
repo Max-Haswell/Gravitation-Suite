@@ -25,22 +25,157 @@ apply plugin: 'forge'
 
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 
-version = "1.7.10-2.0.3"
-group= "gravisuite"
-archivesBaseName = "GraviSuite"
+ext.releaseVersion = "2.0.5"
+ext.mcmodVersion = "1.7.10-${releaseVersion}"
+version = "v${releaseVersion}"
+group = "gravisuite"
+archivesBaseName = "Gravitation.Suite"
+
+ext.upstreamArtifactName = "GraviSuite"
+ext.upstreamVersion = "1.7.10-2.0.3"
+ext.upstreamReleaseJar = file("lib/${upstreamArtifactName}-${upstreamVersion}.jar")
+ext.serverModDependencies = "required-after:IC2; required-after:EventHelper; after:RedPowerCore"
+ext.clientModDependencies = "required-after:IC2; after:RedPowerCore"
+ext.variantSourcesRoot = file("$buildDir/generated/variant-sources")
+ext.serverVariantSources = file("$variantSourcesRoot/server/java")
+ext.clientVariantSources = file("$variantSourcesRoot/client/java")
+ext.modSourceTemplate = file("src/main/templates/gravisuite/GraviSuite.java.template")
+ext.helpersSource = file("src/main/java/gravisuite/Helpers.java")
 
 minecraft {
 	version = "1.7.10-10.13.4.1614-1.7.10"
 	runDir = "eclipse"
 }
 
+configurations {
+	serverCompile
+}
+
+sourceSets {
+	main {
+		java.srcDir serverVariantSources
+		resources.srcDir 'src/shared/resources'
+	}
+	client {
+		java.srcDirs = [clientVariantSources]
+		resources.srcDirs = ['src/client/resources', 'src/shared/resources']
+	}
+}
+
+compileClientJava.options.encoding = 'UTF-8'
+
+configurations {
+	clientCompile.extendsFrom compile
+	clientRuntime.extendsFrom runtime
+}
+
+// Keep the server-only library out of the client compile and runtime classpaths.
+sourceSets.main.compileClasspath += configurations.serverCompile
+sourceSets.main.runtimeClasspath += configurations.serverCompile
+
 dependencies {
-	compile name: 'EventHelper-1.7-dev'
+	// EventHelper is compiled and required only by the server variant; it is never bundled.
+	serverCompile name: 'EventHelper-1.7-dev'
 	compile name: 'industrialcraft-2-2.2.823-experimental-dev'
-	compile name: archivesBaseName + '-' + version + '-dev'
+	compile name: "${upstreamArtifactName}-${upstreamVersion}-dev"
+}
+
+task verifyReleaseVersion {
+	group = 'verification'
+	description = 'Rejects development and prerelease versions for release artifacts.'
+	doLast {
+		def releaseVersion = project.releaseVersion.toString()
+		if (!(releaseVersion ==~ /\d+\.\d+\.\d+/)) {
+			throw new GradleException("Release artifacts require a stable numeric X.Y.Z version, got '${project.releaseVersion}'.")
+		}
+		if (project.version.toString() != "v${project.releaseVersion}") {
+			throw new GradleException("The archive version must be 'v${project.releaseVersion}'.")
+		}
+	}
+}
+
+task generateVariantSources {
+	group = 'build'
+	description = 'Generates the client and server GraviSuite entry points from one shared source template.'
+	inputs.file modSourceTemplate
+	inputs.file helpersSource
+	inputs.property 'version', project.version
+	inputs.property 'mcmodVersion', project.mcmodVersion
+	inputs.property 'serverDependencies', serverModDependencies
+	inputs.property 'clientDependencies', clientModDependencies
+	outputs.dir variantSourcesRoot
+	dependsOn verifyReleaseVersion
+	doLast {
+		def template = modSourceTemplate.getText('UTF-8')
+		if (template.count('@MOD_VERSION@') != 1 || template.count('@MOD_DEPENDENCIES@') != 1) {
+			throw new GradleException('The GraviSuite source template must contain one version and one dependency token.')
+		}
+
+		delete variantSourcesRoot
+
+		def writeModClass = { File sourceRoot, String dependencies ->
+			def destination = new File(sourceRoot, 'gravisuite/GraviSuite.java')
+			destination.parentFile.mkdirs()
+			def source = template
+				.replace('@MOD_VERSION@', project.mcmodVersion.toString())
+				.replace('@MOD_DEPENDENCIES@', dependencies)
+			destination.setText(source, 'UTF-8')
+		}
+
+		writeModClass(serverVariantSources, serverModDependencies)
+		writeModClass(clientVariantSources, clientModDependencies)
+
+		// Helpers has no EventHelper references and carries shared teleport safety fixes.
+		def clientHelpers = new File(clientVariantSources, 'gravisuite/Helpers.java')
+		clientHelpers.parentFile.mkdirs()
+		clientHelpers.setText(helpersSource.getText('UTF-8'), 'UTF-8')
+	}
+}
+
+compileJava.dependsOn generateVariantSources
+compileClientJava.dependsOn generateVariantSources
+
+processResources {
+	inputs.property 'mcmodVersion', project.mcmodVersion
+	expand(mcmodVersion: project.mcmodVersion)
+}
+
+processClientResources {
+	inputs.property 'mcmodVersion', project.mcmodVersion
+	expand(mcmodVersion: project.mcmodVersion)
 }
 
 jar {
+	classifier = 'server'
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-	from zipTree('lib/' + archivesBaseName + '-' + version + '.jar')
+	from zipTree(upstreamReleaseJar)
+	dependsOn verifyReleaseVersion
 }
+
+task clientJar(type: Jar) {
+	group = 'build'
+	description = 'Builds a stable client jar without EventHelper references or a runtime requirement.'
+	dependsOn clientClasses
+	dependsOn verifyReleaseVersion
+	classifier = 'client'
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+	from sourceSets.client.output
+	from zipTree(upstreamReleaseJar)
+}
+
+// Register the custom client archive with ForgeGradle 1.2's reobfuscation pipeline.
+reobf {
+	clientJar {
+		classpath = sourceSets.client.compileClasspath
+	}
+}
+
+// Keep an explicit serverJar task name alongside the conventional jar task.
+task serverJar {
+	group = 'build'
+	description = 'Builds the stable server jar; the server must also install EventHelper.'
+	dependsOn reobf
+}
+
+assemble.dependsOn clientJar
+assemble.dependsOn reobf

@@ -1,0 +1,59 @@
+name: Build stable release jars
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Stable release tag to build and publish
+        required: true
+        default: v2.0.5
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the tagged commit or selected branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Java 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Verify stable version and build both jars
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+        run: |
+          configured_version=$(sed -n 's/^ext.releaseVersion = "\([0-9.]*\)"$/\1/p' build.gradle)
+          test -n "$configured_version"
+          test "$RELEASE_TAG" = "v$configured_version"
+          bash gradlew clean build
+
+      - name: Create the stable GitHub Release and upload jars
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+        run: |
+          client_jar="build/libs/Gravitation.Suite-${RELEASE_TAG}-client.jar"
+          server_jar="build/libs/Gravitation.Suite-${RELEASE_TAG}-server.jar"
+          test -f "$client_jar"
+          test -f "$server_jar"
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "Gravitation Suite $RELEASE_TAG" \
+              --notes "Stable client and server builds for Minecraft 1.7.10. The client jar does not require EventHelper; the server jar requires EventHelper installed separately."
+          fi
+          gh release upload "$RELEASE_TAG" "$client_jar" "$server_jar" \
+            --repo "$GITHUB_REPOSITORY" --clobber

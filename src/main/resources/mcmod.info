@@ -1,0 +1,20 @@
+[
+  {
+    "modid": "GraviSuite",
+    "name": "Gravitation Suite",
+    "description": "Gravitation Suite adds advanced equipment for IndustrialCraft 2.",
+    "version": "${mcmodVersion}",
+    "mcversion": "1.7.10",
+    "url": "http://forum.industrial-craft.net/index.php?page=Thread&threadID=6915",
+    "updateUrl": "",
+    "authorList": ["SeNtiMeL", "Max-Haswell"],
+    "credits": "SeNtiMeL",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": [
+      "required-after:IC2",
+      "required-after:EventHelper",
+      "after:RedPowerCore"
+    ]
+  }
+]
