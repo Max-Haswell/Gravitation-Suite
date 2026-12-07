@@ -103,6 +103,11 @@ public class KeyboardClient extends Keyboard {
       PacketKeyPress.issue(2);
    }
 
+   public static void resetInputState() {
+      lastKeyState = 0;
+      lastKeyModeState = false;
+   }
+
    public void sendKeyUpdate(EntityPlayer player) {
       int currentKeyState = (isBoostKeyDown(player)?1:0) << 0 | (isAltKeyDown(player)?1:0) << 1 | (isModeKeyPress(player)?1:0) << 2 | (isForwardKeyDown(player)?1:0) << 3 | (isJumpKeyDown(player)?1:0) << 4 | (isSneakKeyDown(player)?1:0) << 5;
       if(currentKeyState != lastKeyState) {

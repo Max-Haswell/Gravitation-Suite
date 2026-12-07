@@ -2,15 +2,15 @@ package gravisuite;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import gravisuite.GraviSuite;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ChatComponentTranslation;
 
 public class ServerProxy {
-   private Map isFlyActiveByMod = new HashMap();
-   private Map lastUndressed = new HashMap();
-   private Map isLastCreativeState = new HashMap();
+   private final Map<EntityPlayer, Boolean> isFlyActiveByMod = new WeakHashMap<EntityPlayer, Boolean>();
+   private final Map<EntityPlayer, Boolean> lastUndressed = new WeakHashMap<EntityPlayer, Boolean>();
+   private final Map<EntityPlayer, Boolean> isLastCreativeState = new WeakHashMap<EntityPlayer, Boolean>();
 
    public void initCore() {
    }
@@ -35,15 +35,23 @@ public class ServerProxy {
    }
 
    public boolean checkLastUndressed(EntityPlayer player) {
-      return this.lastUndressed.containsKey(player)?((Boolean)this.lastUndressed.get(player)).booleanValue():false;
+      return Boolean.TRUE.equals(this.lastUndressed.get(player));
    }
 
    public boolean checkFlyActiveByMod(EntityPlayer player) {
-      return this.isFlyActiveByMod.containsKey(player)?((Boolean)this.isFlyActiveByMod.get(player)).booleanValue():false;
+      return Boolean.TRUE.equals(this.isFlyActiveByMod.get(player));
    }
 
    public boolean checkLastCreativeState(EntityPlayer player) {
-      return this.isLastCreativeState.containsKey(player)?((Boolean)this.isLastCreativeState.get(player)).booleanValue():false;
+      return Boolean.TRUE.equals(this.isLastCreativeState.get(player));
+   }
+
+   public void clearPlayerState(EntityPlayer player) {
+      if(player != null) {
+         this.isFlyActiveByMod.remove(player);
+         this.lastUndressed.remove(player);
+         this.isLastCreativeState.remove(player);
+      }
    }
 
    public static boolean isSimulating() {

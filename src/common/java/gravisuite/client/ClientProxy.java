@@ -65,6 +65,16 @@ public class ClientProxy extends ServerProxy {
       return this.isLastCreativeState;
    }
 
+   @Override
+   public void clearPlayerState(EntityPlayer player) {
+      super.clearPlayerState(player);
+      if(player == null || player == this.getPlayerInstance()) {
+         this.isFlyActiveByMod = false;
+         this.lastUndressed = false;
+         this.isLastCreativeState = false;
+      }
+   }
+
    public void registerSoundHandler() {
    }
 

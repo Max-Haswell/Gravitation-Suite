@@ -45,12 +45,19 @@ public class ClientTickHandler {
 
          EntityPlayer player = mc.thePlayer;
          GraviSuite.keyboard.sendKeyUpdate(player);
+      } else {
+         ItemAdvancedJetPack.clearJetpackAudioSources();
+         KeyboardClient.resetInputState();
+         GraviSuite.proxy.clearPlayerState(null);
       }
 
    }
 
    public static void onTickPlayer(EntityPlayer player) {
       ItemStack itemstack = player.inventory.armorInventory[2];
+      if(itemstack == null || itemstack.getItem() != GraviSuite.advJetpack && itemstack.getItem() != GraviSuite.advNanoChestPlate) {
+         ItemAdvancedJetPack.stopJetpackAudio(player);
+      }
       if(itemstack != null && itemstack.getItem() == GraviSuite.graviChestPlate) {
          if(!ItemGraviChestPlate.readFlyStatus(itemstack) && !player.capabilities.isCreativeMode && GraviSuite.proxy.checkFlyActiveByMod(player)) {
             player.capabilities.allowFlying = false;

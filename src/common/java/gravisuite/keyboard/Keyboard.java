@@ -3,47 +3,58 @@ package gravisuite.keyboard;
 import gravisuite.GraviSuite;
 import gravisuite.ItemAdvancedJetPack;
 import gravisuite.ItemGraviChestPlate;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 
 public class Keyboard {
-   private static Map boostKeyState = new HashMap();
-   private static Map jumpKeyState = new HashMap();
-   private static Map sneakKeyState = new HashMap();
-   private static Map forwardKeyState = new HashMap();
-   private static Map altKeyState = new HashMap();
-   private static Map modeKeyState = new HashMap();
+   private static final int BOOST_KEY = 1;
+   private static final int ALT_KEY = 2;
+   private static final int MODE_KEY = 4;
+   private static final int FORWARD_KEY = 8;
+   private static final int JUMP_KEY = 16;
+   private static final int SNEAK_KEY = 32;
+   private static final int KNOWN_KEY_MASK = BOOST_KEY | ALT_KEY | MODE_KEY | FORWARD_KEY | JUMP_KEY | SNEAK_KEY;
+   private static final Map<EntityPlayer, Integer> keyStates = new WeakHashMap<EntityPlayer, Integer>();
+
+   private static int getKeyState(EntityPlayer player) {
+      Integer state = keyStates.get(player);
+      return state == null ? 0 : state.intValue();
+   }
 
    public static boolean isBoostKeyDown(EntityPlayer player) {
-      return boostKeyState.containsKey(player)?((Boolean)boostKeyState.get(player)).booleanValue():false;
+      return (getKeyState(player) & BOOST_KEY) != 0;
    }
 
    public static boolean isAltKeyDown(EntityPlayer player) {
-      return altKeyState.containsKey(player)?((Boolean)altKeyState.get(player)).booleanValue():false;
+      return (getKeyState(player) & ALT_KEY) != 0;
    }
 
    public static boolean isModeKeyDown(EntityPlayer player) {
-      return modeKeyState.containsKey(player)?((Boolean)modeKeyState.get(player)).booleanValue():false;
+      return (getKeyState(player) & MODE_KEY) != 0;
    }
 
    public static boolean isForwardKeyDown(EntityPlayer player) {
-      return jumpKeyState.containsKey(player)?((Boolean)forwardKeyState.get(player)).booleanValue():false;
+      return (getKeyState(player) & FORWARD_KEY) != 0;
    }
 
    public static boolean isJumpKeyDown(EntityPlayer player) {
-      return jumpKeyState.containsKey(player)?((Boolean)jumpKeyState.get(player)).booleanValue():false;
+      return (getKeyState(player) & JUMP_KEY) != 0;
    }
 
    public static boolean isSneakKeyDown(EntityPlayer player) {
-      return sneakKeyState.containsKey(player)?((Boolean)sneakKeyState.get(player)).booleanValue():false;
+      return (getKeyState(player) & SNEAK_KEY) != 0;
    }
 
    public void sendKeyUpdate(EntityPlayer player) {
    }
 
    public void processKeyPressed(EntityPlayer player, int keyPressed) {
+      if(player == null) {
+         return;
+      }
+
       if(keyPressed == 1) {
          ItemStack itemstack = player.inventory.armorInventory[2];
          if(itemstack != null && itemstack.getItem() == GraviSuite.graviChestPlate) {
@@ -72,31 +83,17 @@ public class Keyboard {
          GraviSuite.proxy.SetFlyActiveByMod(player, Boolean.valueOf(false));
          GraviSuite.proxy.SetLastUndressed(player, Boolean.valueOf(true));
       }
-
    }
 
-   public void processKeyUpdate(EntityPlayer player, int i) {
-      boostKeyState.put(player, Boolean.valueOf((i & 1) != 0));
-      altKeyState.put(player, Boolean.valueOf((i & 2) != 0));
-      modeKeyState.put(player, Boolean.valueOf((i & 4) != 0));
-      forwardKeyState.put(player, Boolean.valueOf((i & 8) != 0));
-      jumpKeyState.put(player, Boolean.valueOf((i & 16) != 0));
-      sneakKeyState.put(player, Boolean.valueOf((i & 32) != 0));
-      if(isForwardKeyDown(player)) {
-         ;
+   public void processKeyUpdate(EntityPlayer player, int keyState) {
+      if(player != null) {
+         keyStates.put(player, Integer.valueOf(keyState & KNOWN_KEY_MASK));
       }
+   }
 
-      if(isJumpKeyDown(player)) {
-         ;
+   public static void clearPlayerState(EntityPlayer player) {
+      if(player != null) {
+         keyStates.remove(player);
       }
-
-      if(isBoostKeyDown(player)) {
-         ;
-      }
-
-      if(isSneakKeyDown(player)) {
-         ;
-      }
-
    }
 }

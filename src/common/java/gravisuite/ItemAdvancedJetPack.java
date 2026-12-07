@@ -14,6 +14,8 @@ import ic2.core.IC2;
 import ic2.core.audio.AudioSource;
 import ic2.core.audio.PositionSpec;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.Entity;
@@ -41,7 +43,8 @@ public class ItemAdvancedJetPack extends ItemArmor implements IElectricItem, IMe
    public static int boostMultiplier;
    private static byte toggleTimer;
    private static double hoverModeFallSpeed;
-   private static boolean lastJetpackUsed = false;
+   private static final Map<EntityPlayer, AudioSource> JETPACK_AUDIO_SOURCES = new WeakHashMap<EntityPlayer, AudioSource>();
+   @Deprecated
    public AudioSource audioSource;
 
    public ItemAdvancedJetPack(ArmorMaterial armorMaterial, int par3, int par4) {
@@ -110,28 +113,46 @@ public class ItemAdvancedJetPack extends ItemArmor implements IElectricItem, IMe
       }
 
       if(!GraviSuite.isSimulating()) {
-         if(lastJetpackUsed != var6) {
-            if(var6) {
-               if(this.audioSource == null) {
-                  this.audioSource = IC2.audioManager.createSource(player, PositionSpec.Backpack, "Tools/Jetpack/JetpackLoop.ogg", true, false, IC2.audioManager.getDefaultVolume());
-               }
-
-               if(this.audioSource != null) {
-                  this.audioSource.play();
-               }
-            } else if(this.audioSource != null) {
-               this.audioSource.remove();
-               this.audioSource = null;
-            }
-
-            lastJetpackUsed = var6;
-         }
-
-         if(this.audioSource != null) {
-            this.audioSource.updatePosition();
-         }
+         updateJetpackAudio(player, var6);
       }
 
+   }
+
+   private static void updateJetpackAudio(EntityPlayer player, boolean jetpackActive) {
+      if(!jetpackActive) {
+         stopJetpackAudio(player);
+         return;
+      }
+
+      AudioSource audioSource = JETPACK_AUDIO_SOURCES.get(player);
+      if(audioSource == null) {
+         audioSource = IC2.audioManager.createSource(player, PositionSpec.Backpack, "Tools/Jetpack/JetpackLoop.ogg", true, false, IC2.audioManager.getDefaultVolume());
+         if(audioSource == null) {
+            return;
+         }
+         JETPACK_AUDIO_SOURCES.put(player, audioSource);
+         audioSource.play();
+      }
+
+      audioSource.updatePosition();
+   }
+
+   public static void stopJetpackAudio(EntityPlayer player) {
+      if(player != null) {
+         AudioSource audioSource = JETPACK_AUDIO_SOURCES.remove(player);
+         if(audioSource != null) {
+            audioSource.remove();
+         }
+      }
+   }
+
+   public static void clearJetpackAudioSources() {
+      for(AudioSource audioSource : JETPACK_AUDIO_SOURCES.values()) {
+         if(audioSource != null) {
+            audioSource.remove();
+         }
+      }
+      JETPACK_AUDIO_SOURCES.clear();
    }
 
    public static boolean useJetpack(EntityPlayer player, boolean hoverMode) {

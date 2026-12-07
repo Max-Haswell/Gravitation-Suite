@@ -9,6 +9,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 
 public class PacketManagePoints extends IPacket {
    private int x;
@@ -23,6 +24,7 @@ public class PacketManagePoints extends IPacket {
    public static final byte ADD_ACTION = 1;
    public static final byte TELEPORT_ACTION = 2;
    public static final byte SELECT_DEFAULT = 3;
+   public static final int MAX_POINT_NAME_LENGTH = 20;
 
    public void readData(DataInputStream data) throws IOException {
       this.action = data.readByte();
@@ -33,6 +35,10 @@ public class PacketManagePoints extends IPacket {
    }
 
    public static void issue(EntityPlayer player, String ptName, byte action) {
+      if(player == null || ptName == null || ptName.length() > MAX_POINT_NAME_LENGTH || ptName.trim().length() == 0 || action < REMOVE_ACTION || action > SELECT_DEFAULT) {
+         return;
+      }
+
       try {
          ByteArrayOutputStream buffer = new ByteArrayOutputStream();
          DataOutputStream os = new DataOutputStream(buffer);
@@ -51,37 +57,44 @@ public class PacketManagePoints extends IPacket {
    }
 
    public void managePoint(EntityPlayer player, String ptName, byte action) {
-      if(player != null) {
-         ItemRelocator iRelocator = (ItemRelocator)player.getCurrentEquippedItem().getItem();
-         if(player.getCurrentEquippedItem().getItem() != GraviSuite.relocator) {
-            return;
-         }
-
-         if(action == 1) {
-            ItemRelocator.TeleportPoint newPoint = new ItemRelocator.TeleportPoint();
-            newPoint.dimID = player.worldObj.provider.dimensionId;
-            newPoint.pointName = ptName;
-            newPoint.x = player.posX;
-            newPoint.y = player.posY;
-            newPoint.z = player.posZ;
-            newPoint.pitch = (double)player.rotationPitch;
-            newPoint.yaw = (double)player.rotationYaw;
-            ItemRelocator.addNewTeleportPoint(player, player.getCurrentEquippedItem(), newPoint);
-         }
-
-         if(action == 0) {
-            ItemRelocator.removeTeleportPoint(player.getCurrentEquippedItem(), ptName);
-         }
-
-         if(action == 2) {
-            iRelocator.teleportPlayer(player, player.getCurrentEquippedItem(), ptName);
-         }
-
-         if(action == 3) {
-            ItemRelocator.setDefaultPoint(player, player.getCurrentEquippedItem(), ptName);
-         }
+      if(player == null || ptName == null || ptName.length() > MAX_POINT_NAME_LENGTH || ptName.trim().length() == 0) {
+         return;
       }
 
+      if(action < REMOVE_ACTION || action > SELECT_DEFAULT) {
+         return;
+      }
+
+      ItemStack currentItem = player.getCurrentEquippedItem();
+      if(currentItem == null || currentItem.getItem() != GraviSuite.relocator) {
+         return;
+      }
+
+      ItemRelocator relocator = (ItemRelocator)currentItem.getItem();
+      switch(action) {
+      case ADD_ACTION:
+         ItemRelocator.TeleportPoint newPoint = new ItemRelocator.TeleportPoint();
+         newPoint.dimID = player.worldObj.provider.dimensionId;
+         newPoint.pointName = ptName.trim();
+         newPoint.x = player.posX;
+         newPoint.y = player.posY;
+         newPoint.z = player.posZ;
+         newPoint.pitch = (double)player.rotationPitch;
+         newPoint.yaw = (double)player.rotationYaw;
+         ItemRelocator.addNewTeleportPoint(player, currentItem, newPoint);
+         break;
+      case REMOVE_ACTION:
+         ItemRelocator.removeTeleportPoint(currentItem, ptName);
+         break;
+      case TELEPORT_ACTION:
+         relocator.teleportPlayer(player, currentItem, ptName);
+         break;
+      case SELECT_DEFAULT:
+         ItemRelocator.setDefaultPoint(player, currentItem, ptName);
+         break;
+      default:
+         return;
+      }
    }
 
    public void execute(EntityPlayer player) {

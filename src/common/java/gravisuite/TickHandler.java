@@ -2,14 +2,18 @@ package gravisuite;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent;
 import cpw.mods.fml.common.gameevent.TickEvent.ClientTickEvent;
 import cpw.mods.fml.common.gameevent.TickEvent.Phase;
 import cpw.mods.fml.common.gameevent.TickEvent.PlayerTickEvent;
 import cpw.mods.fml.common.gameevent.TickEvent.RenderTickEvent;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import gravisuite.GraviSuite;
+import gravisuite.ItemAdvancedJetPack;
 import gravisuite.ServerTickHandler;
 import gravisuite.client.ClientTickHandler;
+import gravisuite.keyboard.Keyboard;
 
 public class TickHandler {
    public TickHandler() {
@@ -26,6 +30,16 @@ public class TickHandler {
          }
       }
 
+   }
+
+   @SubscribeEvent
+   public void onPlayerLoggedOut(PlayerLoggedOutEvent event) {
+      Keyboard.clearPlayerState(event.player);
+      GraviSuite.proxy.clearPlayerState(event.player);
+      ServerTickHandler.clearPlayerState(event.player);
+      if(event.player.worldObj != null && event.player.worldObj.isRemote) {
+         ItemAdvancedJetPack.stopJetpackAudio(event.player);
+      }
    }
 
    @SideOnly(Side.CLIENT)

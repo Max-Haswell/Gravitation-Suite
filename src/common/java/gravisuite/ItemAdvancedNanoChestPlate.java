@@ -23,10 +23,9 @@ public class ItemAdvancedNanoChestPlate extends ItemAdvancedJetPack {
    private int tier;
    public static int energyPerTick;
    public static int boostMultiplier;
-   private static byte tickRate = 20;
-   private static byte ticker;
-   private int energyForExtinguish = '썐';
-   private static boolean lastJetpackUsed = false;
+   private static final int EXTINGUISH_CHECK_INTERVAL = 20;
+   private static final int ENERGY_FOR_EXTINGUISH = 50000;
+   @Deprecated
    public AudioSource audioSource;
 
    public ItemAdvancedNanoChestPlate(ArmorMaterial armorMaterial, int par3, int par4) {
@@ -48,21 +47,24 @@ public class ItemAdvancedNanoChestPlate extends ItemAdvancedJetPack {
 
    public void onArmorTick(World worldObj, EntityPlayer player, ItemStack itemStack) {
       super.onArmorTick(worldObj, player, itemStack);
-      if(ticker++ % tickRate == 0 && player.isBurning() && ElectricItem.manager.canUse(itemStack, (double)this.energyForExtinguish)) {
-         for(int i = 0; i < player.inventory.mainInventory.length; ++i) {
-            if(player.inventory.mainInventory[i] != null) {
-               ItemStack mainItem = player.inventory.mainInventory[i].copy();
-               if(mainItem.getItem() == IC2Items.getItem("waterCell").getItem()) {
-                  if(player.inventory.mainInventory[i].stackSize > 1) {
-                     --player.inventory.mainInventory[i].stackSize;
-                  } else {
-                     player.inventory.mainInventory[i] = null;
-                  }
+      if(!worldObj.isRemote && worldObj.getTotalWorldTime() % (long)EXTINGUISH_CHECK_INTERVAL == 0L && player.isBurning() && ElectricItem.manager.canUse(itemStack, (double)ENERGY_FOR_EXTINGUISH)) {
+         ItemStack waterCell = IC2Items.getItem("waterCell");
+         if(waterCell == null) {
+            return;
+         }
 
-                  use(itemStack, this.energyForExtinguish);
-                  player.extinguish();
-                  break;
+         for(int i = 0; i < player.inventory.mainInventory.length; ++i) {
+            ItemStack mainItem = player.inventory.mainInventory[i];
+            if(mainItem != null && mainItem.getItem() == waterCell.getItem()) {
+               if(mainItem.stackSize > 1) {
+                  --mainItem.stackSize;
+               } else {
+                  player.inventory.mainInventory[i] = null;
                }
+
+               use(itemStack, ENERGY_FOR_EXTINGUISH);
+               player.extinguish();
+               break;
             }
          }
       }

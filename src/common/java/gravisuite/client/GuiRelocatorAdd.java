@@ -35,7 +35,7 @@ public class GuiRelocatorAdd extends GuiContainer {
       this.pointTextField.setTextColor(16777215);
       this.pointTextField.setDisabledTextColour(-1);
       this.pointTextField.setEnableBackgroundDrawing(false);
-      this.pointTextField.setMaxStringLength(20);
+      this.pointTextField.setMaxStringLength(PacketManagePoints.MAX_POINT_NAME_LENGTH);
       this.pointTextField.setFocused(true);
       this.pointTextField.setCanLoseFocus(false);
       this.pointTextField.setText("");
@@ -62,8 +62,9 @@ public class GuiRelocatorAdd extends GuiContainer {
    }
 
    public void sendPoint() {
-      if(this.pointTextField.getText().trim() != "") {
-         PacketManagePoints.issue(Minecraft.getMinecraft().thePlayer, this.pointTextField.getText(), (byte)1);
+      String pointName = this.pointTextField.getText().trim();
+      if(!pointName.isEmpty()) {
+         PacketManagePoints.issue(Minecraft.getMinecraft().thePlayer, pointName, PacketManagePoints.ADD_ACTION);
          super.mc.thePlayer.closeScreen();
       }
 

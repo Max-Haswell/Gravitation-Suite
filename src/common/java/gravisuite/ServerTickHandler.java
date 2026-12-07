@@ -2,18 +2,17 @@ package gravisuite;
 
 import gravisuite.GraviSuite;
 import gravisuite.IItemTickListener;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 
 public class ServerTickHandler {
-   public static Map isFlyActiveByMod = new HashMap();
-   public static Map lastUndressed = new HashMap();
-   public static Map isLastCreativeState = new HashMap();
+   public static Map<EntityPlayer, Boolean> isFlyActiveByMod = new WeakHashMap<EntityPlayer, Boolean>();
+   public static Map<EntityPlayer, Boolean> lastUndressed = new WeakHashMap<EntityPlayer, Boolean>();
+   public static Map<EntityPlayer, Boolean> isLastCreativeState = new WeakHashMap<EntityPlayer, Boolean>();
 
    public static void ontickPlayer(EntityPlayer player) {
-      ItemStack ultimateSH = player.inventory.armorInventory[3];
 
       for(int i = 0; i < player.inventory.mainInventory.length; ++i) {
          ItemStack mainItem = player.inventory.mainInventory[i];
@@ -40,14 +39,22 @@ public class ServerTickHandler {
    }
 
    public static boolean checkLastUndressed(EntityPlayer player) {
-      return lastUndressed.containsKey(player)?((Boolean)lastUndressed.get(player)).booleanValue():false;
+      return Boolean.TRUE.equals(lastUndressed.get(player));
    }
 
    public static boolean checkFlyActiveByMode(EntityPlayer player) {
-      return isFlyActiveByMod.containsKey(player)?((Boolean)isFlyActiveByMod.get(player)).booleanValue():false;
+      return Boolean.TRUE.equals(isFlyActiveByMod.get(player));
    }
 
    public static boolean checkLastCreativeState(EntityPlayer player) {
-      return isLastCreativeState.containsKey(player)?((Boolean)isLastCreativeState.get(player)).booleanValue():false;
+      return Boolean.TRUE.equals(isLastCreativeState.get(player));
+   }
+
+   public static void clearPlayerState(EntityPlayer player) {
+      if(player != null) {
+         isFlyActiveByMod.remove(player);
+         lastUndressed.remove(player);
+         isLastCreativeState.remove(player);
+      }
    }
 }

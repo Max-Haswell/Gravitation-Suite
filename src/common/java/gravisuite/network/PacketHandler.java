@@ -7,6 +7,7 @@ import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.network.FMLNetworkEvent.ClientCustomPacketEvent;
 import cpw.mods.fml.common.network.FMLNetworkEvent.ServerCustomPacketEvent;
 import cpw.mods.fml.common.network.internal.FMLProxyPacket;
+import gravisuite.GraviSuite;
 import gravisuite.network.PacketKeyPress;
 import gravisuite.network.PacketKeyboardUpdate;
 import gravisuite.network.PacketManagePoints;
@@ -58,8 +59,8 @@ public class PacketHandler {
             packetMngPoint.readData(data);
             packetMngPoint.managePoint(player, packetMngPoint.pointName, packetMngPoint.action);
          }
-      } catch (Exception var8) {
-         var8.printStackTrace();
+      } catch (Exception exception) {
+         GraviSuite.addLog("Unable to process network packet: " + exception.getMessage());
       }
 
    }
