@@ -1,12 +1,21 @@
 # Gravitation Suite for Minecraft 1.7.10
 
-Stable release: **v2.0.16**. Download the client and server jars from [GitHub Releases](https://github.com/Max-Haswell/Gravitation-Suite/releases). Every subsequent change must increment the patch version.
+Latest published release: **v2.0.16**. The current source build is **v2.0.17**; it has not been published yet. Download released client and server jars from [GitHub Releases](https://github.com/Max-Haswell/Gravitation-Suite/releases). Increment the patch version for each subsequent release.
 
-`bash gradlew setupDecompWorkspace build` (Windows: `gradlew.bat setupDecompWorkspace build`) initializes the Minecraft 1.7.10 Forge workspace, then creates and reobfuscates both release jars in `build/libs`:
+With JDK 8 installed, run `bash gradlew setupDecompWorkspace build` (Windows: `gradlew.bat setupDecompWorkspace build`) to initialize the Minecraft 1.7.10 Forge workspace and create/reobfuscate both jars in `build/libs`:
 
-- `Gravitation.Suite-v2.0.16-client.jar` — no EventHelper integration or runtime requirement.
-- `Gravitation.Suite-v2.0.16-server.jar` — server-side protection integration; requires EventHelper installed separately on the server.
+- `Gravitation.Suite-v2.0.17-client.jar` — no EventHelper integration or runtime requirement.
+- `Gravitation.Suite-v2.0.17-server.jar` — server-side protection integration; requires EventHelper installed separately on the server.
 
-For multiplayer, use the client jar on players and the server jar on the server. Do not install both variants together: they share the `GraviSuite` mod ID. The release workflow builds both jars and publishes them to GitHub Releases for stable `vX.Y.Z` tags. Each release description includes a commit-linked **«Внесённые изменения»** table. Prerelease versions are rejected by the build.
+For multiplayer, use the client jar on players and the server jar on the server. Do not install both variants together: they share the `GraviSuite` mod ID. The release workflow publishes both jars for stable `vX.Y.Z` tags, with a commit-linked **«Внесённые изменения»** table. Prerelease versions are rejected by the build.
 
-The EventHelper source jar is only added to the server compile/runtime classpath and is never bundled. Client and server variants share the translated item, block, and message resources.
+## Fork dependencies
+
+Every compilation checks the latest published GitHub Release of both project forks:
+
+- [EventHelper](https://github.com/Max-Haswell/EventHelper): the build uses a development (MCP-named) JAR. If the latest release does not publish one, the build downloads that release's source archive and builds its `devJar` task. It is added only to server compilation and is never bundled.
+- [Industrial-Craft-2](https://github.com/Max-Haswell/Industrial-Craft-2): the build downloads the latest release's `-dev.jar` for client and server compilation. It is never bundled.
+
+The exact release tags and resolved artifacts are printed in the Gradle log and cached under `build/fork-dependencies/`; the cache is refreshed against GitHub on every build. A network connection to GitHub is required. No fixed local copies of EventHelper or IC2 are used.
+
+GraviSuite's base classes and assets are compiled from the project's own source/resource tree (`src/common`, `src/server`, `src/client`, and `src/shared`). The old GraviSuite 2.0.3 binary is no longer used during compilation or copied into release jars.

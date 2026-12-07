@@ -9,7 +9,7 @@ on:
       release_tag:
         description: Stable release tag to build and publish
         required: true
-        default: v2.0.16
+        default: v2.0.17
         type: string
 
 permissions:
@@ -73,13 +73,19 @@ jobs:
 
           previous_release_tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             --jq 'map(select(.draft == false and .prerelease == false)) | .[0].tag_name // empty')
+          release_commit="$RELEASE_TAG"
+          if ! git rev-parse --verify --quiet "${release_commit}^{commit}" >/dev/null; then
+            # A manually dispatched release is built from the selected branch
+            # before its release tag exists; use the checked-out commit for notes.
+            release_commit="$GITHUB_SHA"
+          fi
           if [ -n "$previous_release_tag" ] && [ "$previous_release_tag" != "$RELEASE_TAG" ]; then
-            revision_range="${previous_release_tag}..${RELEASE_TAG}"
+            revision_range="${previous_release_tag}..${release_commit}"
           elif git show-ref --verify --quiet refs/remotes/origin/master; then
-            base_commit=$(git merge-base "$RELEASE_TAG" origin/master)
-            revision_range="${base_commit}..${RELEASE_TAG}"
+            base_commit=$(git merge-base "$release_commit" origin/master)
+            revision_range="${base_commit}..${release_commit}"
           else
-            revision_range="$RELEASE_TAG"
+            revision_range="$release_commit"
           fi
 
           notes_file="$RUNNER_TEMP/release-notes.md"

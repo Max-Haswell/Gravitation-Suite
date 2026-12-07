@@ -1,0 +1,376 @@
+import groovy.json.JsonSlurper
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.security.MessageDigest
+import java.util.Locale
+import java.util.Properties
+import java.util.zip.ZipFile
+import java.io.FileInputStream
+import java.io.FileOutputStream
+
+// All versions are looked up from the newest published (non-draft) GitHub
+// release, including prereleases, every time a compilation is requested. The resolved JARs
+// and metadata live under build/ and are intentionally not committed.
+def latestRelease = { String repository ->
+	URL url = new URL("https://api.github.com/repos/${repository}/releases?per_page=100")
+	HttpURLConnection connection = (HttpURLConnection) url.openConnection()
+	connection.requestMethod = 'GET'
+	connection.connectTimeout = 20000
+	connection.readTimeout = 30000
+	connection.setRequestProperty('Accept', 'application/vnd.github+json')
+	connection.setRequestProperty('User-Agent', 'Gravitation-Suite-Gradle')
+
+	String token = System.getenv('GRAVISUITE_GITHUB_TOKEN') ?: System.getenv('GITHUB_TOKEN') ?: System.getenv('GH_TOKEN')
+	if (token) {
+		connection.setRequestProperty('Authorization', "Bearer ${token}")
+	}
+
+	try {
+		int status = connection.responseCode
+		if (status < 200 || status >= 300) {
+			String details = ''
+			if (connection.errorStream != null) {
+				details = connection.errorStream.getText('UTF-8')
+				connection.errorStream.close()
+			}
+			throw new GradleException("GitHub latest-release lookup for ${repository} failed with HTTP ${status}: ${details.take(400)}")
+		}
+		InputStream stream = connection.inputStream
+		try {
+			List releases = new JsonSlurper().parse(stream) as List
+			def latestPublished = releases.find { release -> release.draft != true && release.published_at != null }
+			if (latestPublished == null) {
+				throw new GradleException("No published GitHub releases were found for ${repository}.")
+			}
+			return latestPublished
+		} finally {
+			stream.close()
+		}
+	} finally {
+		connection.disconnect()
+	}
+}
+
+def validateReleaseAssetUrl = { Map asset, String repository ->
+	String address = asset.browser_download_url?.toString()
+	if (!address) {
+		throw new GradleException("GitHub release asset '${asset.name}' for ${repository} has no download URL.")
+	}
+	URL url = new URL(address)
+	if (url.protocol != 'https' || url.host != 'github.com' || !url.path.startsWith("/${repository}/releases/download/")) {
+		throw new GradleException("Refusing unexpected release asset URL for ${repository}: ${address}")
+	}
+	address
+}
+
+def sha256Of = { File target ->
+	MessageDigest digest = MessageDigest.getInstance('SHA-256')
+	FileInputStream input = new FileInputStream(target)
+	try {
+		byte[] buffer = new byte[16384]
+		int count
+		while ((count = input.read(buffer)) != -1) {
+			digest.update(buffer, 0, count)
+		}
+	} finally {
+		input.close()
+	}
+	digest.digest().collect { byte value -> String.format('%02x', value & 0xff) }.join()
+}
+
+def downloadHttpsFile = { String address, File target, Long expectedSize, String expectedDigest ->
+	URL url = new URL(address)
+	if (url.protocol != 'https' || !(url.host in ['github.com', 'codeload.github.com', 'api.github.com'])) {
+		throw new GradleException("Refusing dependency download from an unexpected host: ${address}")
+	}
+
+	target.parentFile.mkdirs()
+	File temporary = new File(target.parentFile, target.name + '.part')
+	if (temporary.exists() && !temporary.delete()) {
+		throw new GradleException("Could not clear temporary dependency file ${temporary}.")
+	}
+
+	HttpURLConnection connection = (HttpURLConnection) url.openConnection()
+	connection.instanceFollowRedirects = true
+	connection.connectTimeout = 30000
+	connection.readTimeout = 120000
+	connection.setRequestProperty('User-Agent', 'Gravitation-Suite-Gradle')
+	try {
+		int status = connection.responseCode
+		if (status < 200 || status >= 300) {
+			throw new GradleException("Dependency download failed with HTTP ${status}: ${address}")
+		}
+		InputStream input = connection.inputStream
+		FileOutputStream output = new FileOutputStream(temporary)
+		try {
+			byte[] buffer = new byte[16384]
+			int count
+			while ((count = input.read(buffer)) != -1) {
+				output.write(buffer, 0, count)
+			}
+		} finally {
+			input.close()
+			output.close()
+		}
+	} finally {
+		connection.disconnect()
+	}
+
+	if (expectedSize != null && expectedSize.longValue() > 0L && temporary.length() != expectedSize.longValue()) {
+		throw new GradleException("Downloaded ${temporary.name} has ${temporary.length()} bytes; GitHub reports ${expectedSize}.")
+	}
+	String expected = expectedDigest?.toString()?.replaceFirst('(?i)^sha256:', '')?.toLowerCase(Locale.ENGLISH)
+	if (expected) {
+		String actual = sha256Of(temporary)
+		if (actual != expected) {
+			throw new GradleException("SHA-256 mismatch for ${temporary.name}: expected ${expected}, got ${actual}.")
+		}
+	}
+
+	if (target.exists() && !target.delete()) {
+		throw new GradleException("Could not replace cached dependency ${target}.")
+	}
+	if (!temporary.renameTo(target)) {
+		throw new GradleException("Could not move downloaded dependency into ${target}.")
+	}
+	target
+}
+
+def verifyJar = { File archive, List<String> requiredEntries, String label ->
+	if (!archive.isFile() || archive.length() == 0L) {
+		throw new GradleException("${label} dependency is missing or empty: ${archive}")
+	}
+	ZipFile zip = null
+	try {
+		zip = new ZipFile(archive)
+		List<String> missing = requiredEntries.findAll { zip.getEntry(it) == null }
+		if (!missing.isEmpty()) {
+			throw new GradleException("${label} compile JAR ${archive.name} is missing required classes: ${missing}")
+		}
+	} catch (GradleException exception) {
+		throw exception
+	} catch (Exception exception) {
+		throw new GradleException("${label} dependency is not a valid JAR: ${archive}", exception)
+	} finally {
+		if (zip != null) {
+			zip.close()
+		}
+	}
+}
+
+def loadMetadata = { File metadataFile ->
+	Properties properties = new Properties()
+	if (metadataFile.isFile()) {
+		FileInputStream input = new FileInputStream(metadataFile)
+		try {
+			properties.load(input)
+		} finally {
+			input.close()
+		}
+	}
+	properties
+}
+
+def saveMetadata = { File metadataFile, Map values ->
+	metadataFile.parentFile.mkdirs()
+	Properties properties = new Properties()
+	values.each { key, value ->
+		if (value != null) {
+			properties.setProperty(key.toString(), value.toString())
+		}
+	}
+	FileOutputStream output = new FileOutputStream(metadataFile)
+	try {
+		properties.store(output, 'Resolved from the latest release of the Max-Haswell fork.')
+	} finally {
+		output.close()
+	}
+}
+
+def copyFile = { File source, File destination ->
+	destination.parentFile.mkdirs()
+	FileInputStream input = new FileInputStream(source)
+	FileOutputStream output = new FileOutputStream(destination)
+	try {
+		byte[] buffer = new byte[16384]
+		int count
+		while ((count = input.read(buffer)) != -1) {
+			output.write(buffer, 0, count)
+		}
+	} finally {
+		input.close()
+		output.close()
+	}
+}
+
+def buildEventHelperDevJar = { String tag, String version, File destination ->
+	String encodedTag = URLEncoder.encode(tag, 'UTF-8').replace('+', '%20')
+	File dependencyDirectory = project.forkDependenciesDir
+	File sourceArchive = new File(dependencyDirectory, "EventHelper-${tag}-source.zip")
+	String sourceUrl = "https://codeload.github.com/Max-Haswell/EventHelper/zip/refs/tags/${encodedTag}"
+	downloadHttpsFile(sourceUrl, sourceArchive, null, null)
+
+	File extractionRoot = new File(project.buildDir, "fork-sources/eventhelper/${tag}")
+	project.delete(extractionRoot)
+	extractionRoot.mkdirs()
+	project.copy {
+		from project.zipTree(sourceArchive)
+		into extractionRoot
+	}
+	List<File> projects = (extractionRoot.listFiles() ?: []).findAll { candidate ->
+		candidate.isDirectory() && new File(candidate, 'build.gradle').isFile()
+	}
+	if (projects.size() != 1) {
+		throw new GradleException("Expected one EventHelper Gradle project in release source ${tag}; found ${projects.size()}.")
+	}
+	File helperProject = projects[0]
+	File propertiesFile = new File(helperProject, 'gradle.properties')
+	if (!propertiesFile.isFile()) {
+		throw new GradleException("EventHelper release source ${tag} has no gradle.properties file.")
+	}
+	String propertiesText = propertiesFile.getText('UTF-8')
+	if (!(propertiesText =~ /(?m)^modVersion=.*/).find()) {
+		throw new GradleException("EventHelper release source ${tag} has no modVersion entry in gradle.properties.")
+	}
+	// EventHelper's release workflow can tag the commit before it commits the
+	// version bump. Build the dev JAR with the version advertised by the release asset.
+	propertiesText = propertiesText.replaceFirst(/(?m)^modVersion=.*/, "modVersion=${version}")
+	propertiesFile.setText(propertiesText, 'UTF-8')
+
+	List<String> arguments = ['--no-daemon', '--console=plain', '--stacktrace', 'setupCIWorkspace', 'devJar']
+	boolean windows = System.getProperty('os.name').toLowerCase(Locale.ENGLISH).contains('windows')
+	List<String> command = windows ? ['cmd', '/c', 'gradlew.bat'] + arguments : ['bash', './gradlew'] + arguments
+	project.logger.lifecycle("Building the EventHelper development JAR from release source ${tag}...")
+	project.exec {
+		workingDir helperProject
+		commandLine command
+	}
+
+	Set<File> candidates = project.fileTree(new File(helperProject, 'build/libs')) {
+		include 'EventHelper-*-dev.jar'
+	}.files
+	if (candidates.size() != 1) {
+		throw new GradleException("Expected one EventHelper -dev.jar built from ${tag}; found ${candidates.size()}.")
+	}
+	copyFile(candidates.iterator().next(), destination)
+}
+
+task resolveEventHelperDependency {
+	group = 'dependency resolution'
+	description = 'Checks the latest EventHelper fork release and resolves its MCP development JAR for server compilation.'
+	outputs.files project.eventHelperCompileJar, project.eventHelperMetadata
+	outputs.upToDateWhen { false }
+	doLast {
+		String repository = 'Max-Haswell/EventHelper'
+		Map release = latestRelease(repository)
+		String tag = release.tag_name?.toString()
+		if (!tag || !(tag ==~ /[A-Za-z0-9._-]+/) || release.draft == true) {
+			throw new GradleException("GitHub did not return a valid latest published EventHelper release: ${tag}")
+		}
+		List<Map> assets = (release.assets ?: []) as List<Map>
+		Map mainAsset = assets.find { asset ->
+			String name = asset.name?.toString()?.toLowerCase(Locale.ENGLISH) ?: ''
+			name.startsWith('eventhelper') && name.endsWith('.jar') && !name.contains('dev') && !name.contains('source')
+		}
+		if (mainAsset == null) {
+			throw new GradleException("EventHelper release ${tag} has no published EventHelper JAR asset.")
+		}
+		Map devAsset = assets.find { asset ->
+			String name = asset.name?.toString()?.toLowerCase(Locale.ENGLISH) ?: ''
+			name.startsWith('eventhelper') && name.endsWith('-dev.jar')
+		}
+		String version = mainAsset.name.toString().replaceFirst('(?i)^EventHelper-v?', '').replaceFirst('(?i)\\.jar$', '')
+		if (!(version ==~ /\d+\.\d+\.\d+/)) {
+			throw new GradleException("EventHelper release ${tag} has an unexpected versioned asset name: ${mainAsset.name}")
+		}
+		String fingerprint = devAsset?.digest?.toString() ?: mainAsset.digest?.toString() ?: tag
+		Properties previous = loadMetadata(project.eventHelperMetadata)
+		boolean cached = previous.getProperty('tag') == tag && previous.getProperty('fingerprint') == fingerprint && project.eventHelperCompileJar.isFile()
+		if (cached) {
+			try {
+				verifyJar(project.eventHelperCompileJar, [
+					'com/gamerforea/eventhelper/util/EventUtils.class',
+					'com/gamerforea/eventhelper/util/FastUtils.class',
+					'com/gamerforea/eventhelper/fake/FakePlayerContainer.class',
+					'com/gamerforea/eventhelper/fake/FakePlayerContainerEntity.class'
+				], 'EventHelper')
+				project.logger.lifecycle("Using latest EventHelper ${version} (${tag}) from the verified local build cache.")
+				return
+			} catch (GradleException ignored) {
+				project.logger.lifecycle('Cached EventHelper compile JAR is incomplete; resolving it again.')
+			}
+		}
+
+		if (devAsset != null) {
+			String address = validateReleaseAssetUrl(devAsset, repository)
+			downloadHttpsFile(address, project.eventHelperCompileJar, devAsset.size == null ? null : devAsset.size as Long, devAsset.digest?.toString())
+		} else {
+			buildEventHelperDevJar(tag, version, project.eventHelperCompileJar)
+		}
+		verifyJar(project.eventHelperCompileJar, [
+			'com/gamerforea/eventhelper/util/EventUtils.class',
+			'com/gamerforea/eventhelper/util/FastUtils.class',
+			'com/gamerforea/eventhelper/fake/FakePlayerContainer.class',
+			'com/gamerforea/eventhelper/fake/FakePlayerContainerEntity.class'
+		], 'EventHelper')
+		saveMetadata(project.eventHelperMetadata, [tag: tag, version: version, fingerprint: fingerprint, sourceRef: tag])
+		project.logger.lifecycle("Resolved latest EventHelper ${version} (${tag}) as ${project.eventHelperCompileJar.name}.")
+	}
+}
+
+task resolveIndustrialCraftDependency {
+	group = 'dependency resolution'
+	description = 'Checks the latest Industrial-Craft-2 fork release and downloads its MCP development JAR.'
+	outputs.files project.industrialCraftCompileJar, project.industrialCraftMetadata
+	outputs.upToDateWhen { false }
+	doLast {
+		String repository = 'Max-Haswell/Industrial-Craft-2'
+		Map release = latestRelease(repository)
+		String tag = release.tag_name?.toString()
+		if (!tag || !(tag ==~ /[A-Za-z0-9._-]+/) || release.draft == true) {
+			throw new GradleException("GitHub did not return a valid latest published Industrial-Craft-2 release: ${tag}")
+		}
+		List<Map> assets = (release.assets ?: []) as List<Map>
+		Map devAsset = assets.find { asset ->
+			String name = asset.name?.toString()?.toLowerCase(Locale.ENGLISH) ?: ''
+			name.startsWith('industrial.craft.2-') && name.endsWith('-dev.jar') && !name.contains('source')
+		}
+		if (devAsset == null) {
+			throw new GradleException("Industrial-Craft-2 release ${tag} has no MCP -dev.jar asset.")
+		}
+		String assetName = devAsset.name.toString()
+		String fingerprint = devAsset.digest?.toString() ?: "${tag}:${devAsset.size}"
+		Properties previous = loadMetadata(project.industrialCraftMetadata)
+		boolean cached = previous.getProperty('tag') == tag && previous.getProperty('fingerprint') == fingerprint && project.industrialCraftCompileJar.isFile()
+		if (cached) {
+			try {
+				verifyJar(project.industrialCraftCompileJar, [
+					'ic2/api/item/ElectricItem.class',
+					'ic2/api/item/IElectricItem.class',
+					'ic2/api/item/IC2Items.class',
+					'ic2/core/block/machine/tileentity/TileEntityTerra.class'
+				], 'Industrial-Craft-2')
+				project.logger.lifecycle("Using latest Industrial-Craft-2 ${assetName} (${tag}) from the verified local build cache.")
+				return
+			} catch (GradleException ignored) {
+				project.logger.lifecycle('Cached Industrial-Craft-2 compile JAR is incomplete; downloading it again.')
+			}
+		}
+
+		String address = validateReleaseAssetUrl(devAsset, repository)
+		downloadHttpsFile(address, project.industrialCraftCompileJar, devAsset.size == null ? null : devAsset.size as Long, devAsset.digest?.toString())
+		verifyJar(project.industrialCraftCompileJar, [
+			'ic2/api/item/ElectricItem.class',
+			'ic2/api/item/IElectricItem.class',
+			'ic2/api/item/IC2Items.class',
+			'ic2/core/block/machine/tileentity/TileEntityTerra.class'
+		], 'Industrial-Craft-2')
+		saveMetadata(project.industrialCraftMetadata, [tag: tag, asset: assetName, fingerprint: fingerprint])
+		project.logger.lifecycle("Resolved latest Industrial-Craft-2 ${assetName} (${tag}) to ${project.industrialCraftCompileJar.name}.")
+	}
+}
+
+project.compileJava.dependsOn project.tasks.getByName('resolveEventHelperDependency')
+project.compileJava.dependsOn project.tasks.getByName('resolveIndustrialCraftDependency')
+project.compileClientJava.dependsOn project.tasks.getByName('resolveIndustrialCraftDependency')

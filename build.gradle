@@ -23,32 +23,27 @@ buildscript {
 	}
 }
 
-repositories {
-	flatDir {
-		dirs 'lib'
-	}
-}
-
 apply plugin: 'forge'
 
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 
-ext.releaseVersion = "2.0.16"
+ext.releaseVersion = "2.0.17"
 ext.mcmodVersion = "1.7.10-${releaseVersion}"
 version = "v${releaseVersion}"
 group = "gravisuite"
 archivesBaseName = "Gravitation.Suite"
 
-ext.upstreamArtifactName = "GraviSuite"
-ext.upstreamVersion = "1.7.10-2.0.3"
-ext.upstreamReleaseJar = file("lib/${upstreamArtifactName}-${upstreamVersion}.jar")
+ext.forkDependenciesDir = file("$buildDir/fork-dependencies")
+ext.eventHelperCompileJar = file("$forkDependenciesDir/EventHelper-dev.jar")
+ext.industrialCraftCompileJar = file("$forkDependenciesDir/IndustrialCraft-2-dev.jar")
+ext.eventHelperMetadata = file("$forkDependenciesDir/eventhelper.properties")
+ext.industrialCraftMetadata = file("$forkDependenciesDir/industrialcraft.properties")
 ext.serverModDependencies = "required-after:IC2; required-after:EventHelper; after:RedPowerCore"
 ext.clientModDependencies = "required-after:IC2; after:RedPowerCore"
 ext.variantSourcesRoot = file("$buildDir/generated/variant-sources")
 ext.serverVariantSources = file("$variantSourcesRoot/server/java")
 ext.clientVariantSources = file("$variantSourcesRoot/client/java")
 ext.modSourceTemplate = file("src/main/templates/gravisuite/GraviSuite.java.template")
-ext.helpersSource = file("src/main/java/gravisuite/Helpers.java")
 
 minecraft {
 	version = "1.7.10-10.13.4.1614-1.7.10"
@@ -61,11 +56,11 @@ configurations {
 
 sourceSets {
 	main {
-		java.srcDir serverVariantSources
-		resources.srcDir 'src/shared/resources'
+		java.srcDirs = [serverVariantSources, 'src/common/java', 'src/server/java']
+		resources.srcDirs = ['src/main/resources', 'src/shared/resources']
 	}
 	client {
-		java.srcDirs = [clientVariantSources, 'src/client/java']
+		java.srcDirs = [clientVariantSources, 'src/client/java', 'src/common/java']
 		resources.srcDirs = ['src/client/resources', 'src/shared/resources']
 	}
 }
@@ -82,11 +77,13 @@ sourceSets.main.compileClasspath += configurations.serverCompile
 sourceSets.main.runtimeClasspath += configurations.serverCompile
 
 dependencies {
-	// EventHelper is compiled and required only by the server variant; it is never bundled.
-	serverCompile name: 'EventHelper-1.7-dev'
-	compile name: 'industrialcraft-2-2.2.823-experimental-dev'
-	compile name: "${upstreamArtifactName}-${upstreamVersion}-dev"
+	// Resolved from the latest GitHub Releases by gradle/fork-dependencies.gradle.
+	// EventHelper is compile-time/server-only and is never bundled; IC2 is compile-time for both variants.
+	serverCompile files(eventHelperCompileJar)
+	compile files(industrialCraftCompileJar)
 }
+
+apply from: 'gradle/fork-dependencies.gradle'
 
 task verifyReleaseVersion {
 	group = 'verification'
@@ -150,7 +147,7 @@ task verifyLocalization {
 			localeKeys[localeFile.name] = keys
 		}
 
-		def portalItemSource = file('src/main/java/gravisuite/ItemRelocatorPortal.java').getText('UTF-8')
+		def portalItemSource = file('src/common/java/gravisuite/ItemRelocatorPortal.java').getText('UTF-8')
 		if (portalItemSource.contains('"block.relocatorPortal.name"') || portalItemSource.count('"block.relocatorPortal"') != 2) {
 			throw new GradleException('ItemRelocatorPortal must use the base unlocalized name; Minecraft appends .name when looking up the translation.')
 		}
@@ -173,7 +170,6 @@ task generateVariantSources {
 	group = 'build'
 	description = 'Generates the client and server GraviSuite entry points from one shared source template.'
 	inputs.file modSourceTemplate
-	inputs.file helpersSource
 	inputs.property 'version', project.version
 	inputs.property 'mcmodVersion', project.mcmodVersion
 	inputs.property 'serverDependencies', serverModDependencies
@@ -199,11 +195,6 @@ task generateVariantSources {
 
 		writeModClass(serverVariantSources, serverModDependencies)
 		writeModClass(clientVariantSources, clientModDependencies)
-
-		// Helpers has no EventHelper references and carries shared teleport safety fixes.
-		def clientHelpers = new File(clientVariantSources, 'gravisuite/Helpers.java')
-		clientHelpers.parentFile.mkdirs()
-		clientHelpers.setText(helpersSource.getText('UTF-8'), 'UTF-8')
 	}
 }
 
@@ -212,18 +203,21 @@ compileClientJava.dependsOn generateVariantSources
 
 processResources {
 	inputs.property 'mcmodVersion', project.mcmodVersion
-	expand(mcmodVersion: project.mcmodVersion)
+	filesMatching('mcmod.info') {
+		expand(mcmodVersion: project.mcmodVersion)
+	}
 }
 
 processClientResources {
 	inputs.property 'mcmodVersion', project.mcmodVersion
-	expand(mcmodVersion: project.mcmodVersion)
+	filesMatching('mcmod.info') {
+		expand(mcmodVersion: project.mcmodVersion)
+	}
 }
 
 jar {
 	classifier = 'server'
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-	from zipTree(upstreamReleaseJar)
 	dependsOn verifyReleaseVersion
 }
 
@@ -239,12 +233,6 @@ task clientJar(type: Jar) {
 		// Compile-only signature for NEI's optional interface must never be bundled with the mod.
 		exclude 'codechicken/nei/api/IConfigureNEI.class'
 	}
-	// Override upstream portal classes in the client jar so the icon and display name fixes apply to both variants.
-	from(sourceSets.main.output) {
-		include 'gravisuite/BlockRelocatorPortal.class'
-		include 'gravisuite/ItemRelocatorPortal.class'
-	}
-	from zipTree(upstreamReleaseJar)
 }
 
 // Register the custom client archive with ForgeGradle 1.2's reobfuscation pipeline.
@@ -263,3 +251,60 @@ task serverJar {
 
 assemble.dependsOn clientJar
 assemble.dependsOn reobf
+
+task verifySourceBuiltJars {
+	group = 'verification'
+	description = 'Verifies both release variants are built from project sources without bundling IC2, EventHelper, or the NEI API stub.'
+	dependsOn jar, clientJar, reobf
+	doLast {
+		def verifyArchive = { File archiveFile, String variant ->
+			if (!archiveFile.isFile()) {
+				throw new GradleException("${variant} release JAR was not created: ${archiveFile}")
+			}
+			def archive = new java.util.zip.ZipFile(archiveFile)
+			try {
+				def required = [
+					'gravisuite/GraviSuite.class',
+					'gravisuite/ItemAdvancedJetPack.class',
+					'gravisuite/BlockRelocatorPortal.class',
+					'gravisuite/ItemRelocatorPortal.class',
+					'assets/gravisuite/textures/blocks/block_side.png',
+					'assets/gravisuite/lang/ru_RU.lang'
+				]
+				if (variant == 'server') {
+					required.add('com/gamerforea/gravisuite/EventConfig.class')
+				} else {
+					required.add('gravisuite/NEIGraviSuiteConfig.class')
+				}
+				def missing = required.findAll { archive.getEntry(it) == null }
+				if (!missing.isEmpty()) {
+					throw new GradleException("${archiveFile.name} is missing expected ${variant} contents: ${missing}")
+				}
+
+				def forbidden = [
+					'ic2/api/item/ElectricItem.class',
+					'com/gamerforea/eventhelper/util/EventUtils.class',
+					'codechicken/nei/api/IConfigureNEI.class'
+				]
+				if (variant == 'client') {
+					forbidden.add('com/gamerforea/gravisuite/EventConfig.class')
+					forbidden.add('com/gamerforea/gravisuite/ModUtils.class')
+				} else {
+					forbidden.add('gravisuite/NEIGraviSuiteConfig.class')
+				}
+				def bundledDependencies = forbidden.findAll { archive.getEntry(it) != null }
+				if (!bundledDependencies.isEmpty()) {
+					throw new GradleException("${archiveFile.name} unexpectedly bundles dependency or wrong-variant classes: ${bundledDependencies}")
+				}
+				println "Verified ${variant} JAR: ${archiveFile.name} (${archive.size()} entries)."
+			} finally {
+				archive.close()
+			}
+		}
+
+		verifyArchive(project.tasks.getByName('jar').archivePath, 'server')
+		verifyArchive(project.tasks.getByName('clientJar').archivePath, 'client')
+	}
+}
+
+build.dependsOn verifySourceBuiltJars
