@@ -33,7 +33,7 @@ apply plugin: 'forge'
 
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 
-ext.releaseVersion = "2.0.14"
+ext.releaseVersion = "2.0.15"
 ext.mcmodVersion = "1.7.10-${releaseVersion}"
 version = "v${releaseVersion}"
 group = "gravisuite"
@@ -150,6 +150,11 @@ task verifyLocalization {
 			localeKeys[localeFile.name] = keys
 		}
 
+		def portalItemSource = file('src/main/java/gravisuite/ItemRelocatorPortal.java').getText('UTF-8')
+		if (portalItemSource.contains('"block.relocatorPortal.name"') || portalItemSource.count('"block.relocatorPortal"') != 2) {
+			throw new GradleException('ItemRelocatorPortal must use the base unlocalized name; Minecraft appends .name when looking up the translation.')
+		}
+
 		def referenceKeys = localeKeys.values().iterator().next()
 		localeKeys.each { localeName, keys ->
 			def missing = referenceKeys.findAll { !keys.contains(it) }
@@ -231,9 +236,10 @@ task clientJar(type: Jar) {
 	classifier = 'client'
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 	from sourceSets.client.output
-	// Override the upstream block class in the client jar too, so its fixed icon is used by both variants.
+	// Override upstream portal classes in the client jar so the icon and display name fixes apply to both variants.
 	from(sourceSets.main.output) {
 		include 'gravisuite/BlockRelocatorPortal.class'
+		include 'gravisuite/ItemRelocatorPortal.class'
 	}
 	from zipTree(upstreamReleaseJar)
 }
