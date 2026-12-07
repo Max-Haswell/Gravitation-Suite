@@ -33,7 +33,7 @@ apply plugin: 'forge'
 
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 
-ext.releaseVersion = "2.0.12"
+ext.releaseVersion = "2.0.13"
 ext.mcmodVersion = "1.7.10-${releaseVersion}"
 version = "v${releaseVersion}"
 group = "gravisuite"
@@ -101,6 +101,68 @@ task verifyReleaseVersion {
 		}
 	}
 }
+
+task verifyLocalization {
+	group = 'verification'
+	description = 'Checks translated keys against GraviSuite item names and keeps locale key sets aligned.'
+	doLast {
+		def localeDirectory = file('src/shared/resources/assets/gravisuite/lang')
+		def localeFiles = localeDirectory.listFiles()?.findAll { it.isFile() && it.name.endsWith('.lang') }?.sort { it.name } ?: []
+		if (localeFiles.isEmpty()) {
+			throw new GradleException("No GraviSuite locale files found in ${localeDirectory}.")
+		}
+
+		def simpleItemNames = [
+			'itemSuperConductorCover', 'itemSuperConductor', 'itemCoolingCore',
+			'itemGravitationEngine', 'itemMagnetron', 'itemVajraCore', 'itemEngineBoost'
+		]
+		def requiredItemKeys = simpleItemNames.collect { "${it}.name" }
+		def invalidItemKeys = simpleItemNames.collect { "item.${it}.name" }
+		def localeKeys = [:]
+
+		localeFiles.each { localeFile ->
+			def keys = [] as Set
+			localeFile.readLines('UTF-8').eachWithIndex { line, lineIndex ->
+				def trimmed = line.trim()
+				if (trimmed.isEmpty() || trimmed.startsWith('#')) {
+					return
+				}
+				def separator = line.indexOf('=')
+				if (separator <= 0) {
+					throw new GradleException("Invalid localization line ${lineIndex + 1} in ${localeFile.name}.")
+				}
+				def key = line.substring(0, separator).trim()
+				if (!keys.add(key)) {
+					throw new GradleException("Duplicate localization key '${key}' in ${localeFile.name}.")
+				}
+			}
+
+			def missingItemKeys = requiredItemKeys.findAll { !keys.contains(it) }
+			def invalidItemKeysFound = invalidItemKeys.findAll { keys.contains(it) }
+			if (!missingItemKeys.isEmpty() || !invalidItemKeysFound.isEmpty()) {
+				throw new GradleException("${localeFile.name} has invalid simple-item keys; missing ${missingItemKeys}, obsolete ${invalidItemKeysFound}.")
+			}
+			['block.relocatorPortal.name', 'item.sonicLauncher.name', 'message.relocator.text.noPoint'].each { requiredKey ->
+				if (!keys.contains(requiredKey)) {
+					throw new GradleException("${localeFile.name} is missing '${requiredKey}'.")
+				}
+			}
+			localeKeys[localeFile.name] = keys
+		}
+
+		def referenceKeys = localeKeys.values().iterator().next()
+		localeKeys.each { localeName, keys ->
+			def missing = referenceKeys.findAll { !keys.contains(it) }
+			def extra = keys.findAll { !referenceKeys.contains(it) }
+			if (!missing.isEmpty() || !extra.isEmpty()) {
+				throw new GradleException("${localeName} key set differs from the other locales; missing ${missing}, extra ${extra}.")
+			}
+		}
+		println "Verified ${localeFiles.size()} GraviSuite locales with ${referenceKeys.size()} matching keys."
+	}
+}
+
+verifyReleaseVersion.dependsOn verifyLocalization
 
 task generateVariantSources {
 	group = 'build'
