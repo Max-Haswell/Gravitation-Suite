@@ -29,7 +29,7 @@ apply plugin: 'forge'
 
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 
-ext.releaseVersion = "2.0.6"
+ext.releaseVersion = "2.0.7"
 ext.mcmodVersion = "1.7.10-${releaseVersion}"
 version = "v${releaseVersion}"
 group = "gravisuite"
@@ -169,8 +169,8 @@ task clientJar(type: Jar) {
 
 // Register the custom client archive with ForgeGradle 1.2's reobfuscation pipeline.
 reobf {
-	clientJar {
-		classpath = sourceSets.client.compileClasspath
+	reobf(clientJar) { artifact ->
+		artifact.classpath = sourceSets.client.compileClasspath
 	}
 }
 

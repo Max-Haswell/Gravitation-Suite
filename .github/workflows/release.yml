@@ -9,7 +9,7 @@ on:
       release_tag:
         description: Stable release tag to build and publish
         required: true
-        default: v2.0.6
+        default: v2.0.7
         type: string
 
 permissions:
@@ -47,7 +47,9 @@ jobs:
           else
             python3 - "$log_file" <<'PY'
           import pathlib, sys
-          message = '\n'.join(pathlib.Path(sys.argv[1]).read_text(errors='replace').splitlines()[-24:])
+          lines = pathlib.Path(sys.argv[1]).read_text(errors='replace').splitlines()
+          excerpt = lines[:12] + ['...'] + lines[-18:]
+          message = '\n'.join(excerpt)
           message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
           print(f'::error title=Gradle build failure::{message}')
           PY
