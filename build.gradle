@@ -33,7 +33,7 @@ apply plugin: 'forge'
 
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 
-ext.releaseVersion = "2.0.15"
+ext.releaseVersion = "2.0.16"
 ext.mcmodVersion = "1.7.10-${releaseVersion}"
 version = "v${releaseVersion}"
 group = "gravisuite"
@@ -65,7 +65,7 @@ sourceSets {
 		resources.srcDir 'src/shared/resources'
 	}
 	client {
-		java.srcDirs = [clientVariantSources]
+		java.srcDirs = [clientVariantSources, 'src/client/java']
 		resources.srcDirs = ['src/client/resources', 'src/shared/resources']
 	}
 }
@@ -235,7 +235,10 @@ task clientJar(type: Jar) {
 	dependsOn verifyReleaseVersion
 	classifier = 'client'
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-	from sourceSets.client.output
+	from(sourceSets.client.output) {
+		// Compile-only signature for NEI's optional interface must never be bundled with the mod.
+		exclude 'codechicken/nei/api/IConfigureNEI.class'
+	}
 	// Override upstream portal classes in the client jar so the icon and display name fixes apply to both variants.
 	from(sourceSets.main.output) {
 		include 'gravisuite/BlockRelocatorPortal.class'
