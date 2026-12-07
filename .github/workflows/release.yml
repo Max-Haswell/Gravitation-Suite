@@ -9,7 +9,7 @@ on:
       release_tag:
         description: Stable release tag to build and publish
         required: true
-        default: v2.0.8
+        default: v2.0.9
         type: string
 
 permissions:
@@ -42,7 +42,7 @@ jobs:
           fi
           set -o pipefail
           log_file="$RUNNER_TEMP/gradle-build.log"
-          if bash gradlew --no-daemon --stacktrace clean build 2>&1 | tee "$log_file"; then
+          if { bash gradlew --no-daemon --stacktrace setupDecompWorkspace && bash gradlew --no-daemon --stacktrace build; } 2>&1 | tee "$log_file"; then
             echo "Built both stable release jars for $RELEASE_TAG"
           else
             python3 - "$log_file" <<'PY'
