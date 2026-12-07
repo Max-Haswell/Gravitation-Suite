@@ -33,7 +33,7 @@ apply plugin: 'forge'
 
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 
-ext.releaseVersion = "2.0.13"
+ext.releaseVersion = "2.0.14"
 ext.mcmodVersion = "1.7.10-${releaseVersion}"
 version = "v${releaseVersion}"
 group = "gravisuite"
@@ -116,8 +116,8 @@ task verifyLocalization {
 			'itemSuperConductorCover', 'itemSuperConductor', 'itemCoolingCore',
 			'itemGravitationEngine', 'itemMagnetron', 'itemVajraCore', 'itemEngineBoost'
 		]
-		def requiredItemKeys = simpleItemNames.collect { "${it}.name" }
-		def invalidItemKeys = simpleItemNames.collect { "item.${it}.name" }
+		def requiredItemKeys = simpleItemNames.collect { it + '.name' }
+		def invalidItemKeys = simpleItemNames.collect { 'item.' + it + '.name' }
 		def localeKeys = [:]
 
 		localeFiles.each { localeFile ->
