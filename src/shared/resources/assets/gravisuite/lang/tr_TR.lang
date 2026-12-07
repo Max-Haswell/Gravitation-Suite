@@ -66,3 +66,5 @@ message.relocator.text.messageToTarget=sizi ışınlamaya çalıştı!
 message.relocator.text.defaultPointSet=Varsayılan ışınlanma noktası şuna ayarlandı:
 item.sonicLauncher.name=Sonik Fırlatıcı
 message.relocator.text.noPoint=Işınlanma noktası bulunamadı.
+message.sonicLauncher.text.noRelocator=Sonik Fırlatıcıyı kullanmak için envanterinizde bir Relocator bulunmalıdır.
+item.sonicLauncher.tooltip=Main adlı bir nokta veya varsayılan ışınlanma noktası olan bir Relocator gerekir.

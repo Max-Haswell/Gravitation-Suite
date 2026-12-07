@@ -26,16 +26,21 @@ public final class NEIGraviSuiteConfig implements IConfigureNEI {
    @Override
    @Optional.Method(modid = "NotEnoughItems")
    public void loadConfig() {
-      if (!Loader.isModLoaded("NotEnoughItems") || GraviSuite.blockRelocatorPortal == null) {
+      if (!Loader.isModLoaded("NotEnoughItems")) {
          return;
       }
 
       try {
          Class<?> neiApi = Class.forName("codechicken.nei.api.API", true, getClass().getClassLoader());
          Method hideItem = neiApi.getMethod("hideItem", ItemStack.class);
-         hideItem.invoke(null, new ItemStack(GraviSuite.blockRelocatorPortal));
+         if (GraviSuite.blockRelocatorPortal != null) {
+            hideItem.invoke(null, new ItemStack(GraviSuite.blockRelocatorPortal));
+         }
+         if (GraviSuite.sonicLauncher != null) {
+            hideItem.invoke(null, new ItemStack(GraviSuite.sonicLauncher));
+         }
       } catch (Exception exception) {
-         GraviSuite.addLog("Unable to hide the internal Relocator Portal item from NEI: " + exception);
+         GraviSuite.addLog("Unable to hide internal GraviSuite items from NEI: " + exception);
       }
    }
 }

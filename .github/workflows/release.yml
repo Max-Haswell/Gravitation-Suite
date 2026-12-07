@@ -9,7 +9,7 @@ on:
       release_tag:
         description: Stable release tag to build and publish
         required: true
-        default: v2.0.17
+        default: v2.0.18
         type: string
 
 permissions:

@@ -27,7 +27,7 @@ apply plugin: 'forge'
 
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 
-ext.releaseVersion = "2.0.17"
+ext.releaseVersion = "2.0.18"
 ext.mcmodVersion = "1.7.10-${releaseVersion}"
 version = "v${releaseVersion}"
 group = "gravisuite"
@@ -139,7 +139,7 @@ task verifyLocalization {
 			if (!missingItemKeys.isEmpty() || !invalidItemKeysFound.isEmpty()) {
 				throw new GradleException("${localeFile.name} has invalid simple-item keys; missing ${missingItemKeys}, obsolete ${invalidItemKeysFound}.")
 			}
-			['block.relocatorPortal.name', 'item.sonicLauncher.name', 'message.relocator.text.noPoint'].each { requiredKey ->
+			['block.relocatorPortal.name', 'item.sonicLauncher.name', 'item.sonicLauncher.tooltip', 'message.relocator.text.noPoint', 'message.sonicLauncher.text.noRelocator'].each { requiredKey ->
 				if (!keys.contains(requiredKey)) {
 					throw new GradleException("${localeFile.name} is missing '${requiredKey}'.")
 				}
@@ -266,6 +266,7 @@ task verifySourceBuiltJars {
 				def required = [
 					'gravisuite/GraviSuite.class',
 					'gravisuite/ItemAdvancedJetPack.class',
+					'gravisuite/ItemSonicLauncher.class',
 					'gravisuite/BlockRelocatorPortal.class',
 					'gravisuite/ItemRelocatorPortal.class',
 					'assets/gravisuite/textures/blocks/block_side.png',

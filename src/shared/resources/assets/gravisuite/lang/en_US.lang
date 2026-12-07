@@ -66,3 +66,5 @@ message.relocator.text.messageToTarget=tried to teleport you !
 message.relocator.text.defaultPointSet=Default teleport point set to
 item.sonicLauncher.name=Sonic Launcher
 message.relocator.text.noPoint=Teleport point not found.
+message.sonicLauncher.text.noRelocator=Carry a Relocator to use the Sonic Launcher.
+item.sonicLauncher.tooltip=Requires a Relocator with a point named Main or a default teleport point.

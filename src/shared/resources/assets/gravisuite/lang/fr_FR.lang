@@ -66,3 +66,5 @@ message.relocator.text.messageToTarget=a essayé de vous téléporter !
 message.relocator.text.defaultPointSet=Point par défaut défini sur
 item.sonicLauncher.name=Lanceur sonique
 message.relocator.text.noPoint=Point de téléportation introuvable.
+message.sonicLauncher.text.noRelocator=Un Relocateur doit être dans l'inventaire pour utiliser le lanceur sonique.
+item.sonicLauncher.tooltip=Nécessite un Relocateur avec un point nommé Main ou un point de téléportation par défaut.

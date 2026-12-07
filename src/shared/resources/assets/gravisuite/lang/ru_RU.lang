@@ -66,3 +66,5 @@ message.relocator.text.messageToTarget=попытался телепортиро
 message.relocator.text.defaultPointSet=Точка по умолчанию задана на
 item.sonicLauncher.name=Звуковая пушка
 message.relocator.text.noPoint=Точка телепортации не найдена.
+message.sonicLauncher.text.noRelocator=Для использования звуковой пушки нужен релокатор в инвентаре.
+item.sonicLauncher.tooltip=Нужен релокатор с точкой «Main» или заданной точкой телепортации по умолчанию.

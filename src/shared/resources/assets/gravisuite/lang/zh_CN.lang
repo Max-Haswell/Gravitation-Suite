@@ -69,3 +69,5 @@ block.relocatorPortal.name=定位传送门
 message.hud.location.bottomRight=右下角
 item.sonicLauncher.name=音波发射器
 message.relocator.text.noPoint=未找到传送点。
+message.sonicLauncher.text.noRelocator=使用音波发射器需要在物品栏中携带重定位器。
+item.sonicLauncher.tooltip=需要携带包含“Main”命名点或默认传送点的重定位器。
