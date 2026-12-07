@@ -33,7 +33,7 @@ apply plugin: 'forge'
 
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 
-ext.releaseVersion = "2.0.11"
+ext.releaseVersion = "2.0.12"
 ext.mcmodVersion = "1.7.10-${releaseVersion}"
 version = "v${releaseVersion}"
 group = "gravisuite"
@@ -164,10 +164,15 @@ task clientJar(type: Jar) {
 	group = 'build'
 	description = 'Builds a stable client jar without EventHelper references or a runtime requirement.'
 	dependsOn clientClasses
+	dependsOn compileJava
 	dependsOn verifyReleaseVersion
 	classifier = 'client'
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 	from sourceSets.client.output
+	// Override the upstream block class in the client jar too, so its fixed icon is used by both variants.
+	from(sourceSets.main.output) {
+		include 'gravisuite/BlockRelocatorPortal.class'
+	}
 	from zipTree(upstreamReleaseJar)
 }
 
