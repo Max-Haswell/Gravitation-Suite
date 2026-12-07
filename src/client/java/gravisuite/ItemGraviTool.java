@@ -325,7 +325,7 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
                      this.dischargeItem(itemstack, entityPlayer, this.energyPerWrenchStandartOperation);
                   }
 
-                  ArrayList drops = block.getDrops(world, x, y, z, metaData, 0);
+                  ArrayList<ItemStack> drops = block.getDrops(world, x, y, z, metaData, 0);
                   if(dropOriginalBlock) {
                      if(drops.isEmpty()) {
                         drops.add(wrenchable.getWrenchDrop(entityPlayer));

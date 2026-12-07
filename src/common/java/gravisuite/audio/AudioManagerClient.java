@@ -45,7 +45,7 @@ public class AudioManagerClient extends AudioManager {
    private float masterVolume = 0.5F;
    public float defaultVolume = 1.2F;
    private int nextId = 0;
-   private final Map<AudioManagerClient.WeakObject, List<AudioSource>> objectToAudioSourceMap = new HashMap();
+   private final Map<AudioManagerClient.WeakObject, List<AudioSource>> objectToAudioSourceMap = new HashMap<AudioManagerClient.WeakObject, List<AudioSource>>();
 
    public void initialize() {
       this.enabled = !GraviSuite.disableSounds;
@@ -174,17 +174,17 @@ public class AudioManagerClient extends AudioManager {
          }
 
          EntityPlayer player = Minecraft.getMinecraft().thePlayer;
-         List audioSourceObjectsToRemove = new Vector();
+         List<AudioManagerClient.WeakObject> audioSourceObjectsToRemove = new Vector<AudioManagerClient.WeakObject>();
          if(player == null) {
             audioSourceObjectsToRemove.addAll(this.objectToAudioSourceMap.keySet());
          } else {
-            Queue validAudioSources = new PriorityQueue();
+            Queue<AudioSource> validAudioSources = new PriorityQueue<AudioSource>();
 
-            for(Entry entry : this.objectToAudioSourceMap.entrySet()) {
-               if(((AudioManagerClient.WeakObject)entry.getKey()).isEnqueued()) {
+            for(Entry<AudioManagerClient.WeakObject, List<AudioSource>> entry : this.objectToAudioSourceMap.entrySet()) {
+               if(entry.getKey().isEnqueued()) {
                   audioSourceObjectsToRemove.add(entry.getKey());
                } else {
-                  for(AudioSource audioSource : (List)entry.getValue()) {
+                  for(AudioSource audioSource : entry.getValue()) {
                      audioSource.updateVolume(player);
                      if(audioSource.getRealVolume() > 0.0F) {
                         validAudioSources.add(audioSource);
@@ -193,11 +193,11 @@ public class AudioManagerClient extends AudioManager {
                }
             }
 
-            for(int i = 0; !((Queue)validAudioSources).isEmpty(); ++i) {
+            for(int i = 0; !validAudioSources.isEmpty(); ++i) {
                if(i < this.maxSourceCount) {
-                  ((AudioSource)validAudioSources.poll()).activate();
+                  validAudioSources.poll().activate();
                } else {
-                  ((AudioSource)validAudioSources.poll()).cull();
+                  validAudioSources.poll().cull();
                }
             }
          }
@@ -224,10 +224,10 @@ public class AudioManagerClient extends AudioManager {
          AudioSource audioSource = new AudioSource(this.soundSystem, sourceName, obj, positionSpec, initialSoundFile, loop, priorized, volume);
          AudioManagerClient.WeakObject key = new AudioManagerClient.WeakObject(obj);
          if(!this.objectToAudioSourceMap.containsKey(key)) {
-            this.objectToAudioSourceMap.put(key, new LinkedList());
+            this.objectToAudioSourceMap.put(key, new LinkedList<AudioSource>());
          }
 
-         ((List)this.objectToAudioSourceMap.get(key)).add(audioSource);
+         this.objectToAudioSourceMap.get(key).add(audioSource);
          return audioSource;
       }
    }
@@ -242,7 +242,7 @@ public class AudioManagerClient extends AudioManager {
          }
 
          if(this.objectToAudioSourceMap.containsKey(key)) {
-            for(AudioSource audioSource : (List)this.objectToAudioSourceMap.get(key)) {
+            for(AudioSource audioSource : this.objectToAudioSourceMap.get(key)) {
                audioSource.remove();
             }
 
