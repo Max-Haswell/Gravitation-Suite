@@ -51,7 +51,12 @@ jobs:
           lines = pathlib.Path(sys.argv[1]).read_text(errors='replace').splitlines()
           markers = ('FAILURE:', '* What went wrong:', 'Could not find', 'No signature of method', 'A problem occurred', 'Execution failed', 'Caused by:', 'BUILD FAILED', '> Could not', '> Failed')
           causes = [line for line in lines if any(marker in line for marker in markers)]
-          excerpt = lines[:8] + ['--- diagnostic lines ---'] + causes[-8:] + ['--- final log lines ---'] + lines[-12:]
+          compiler_errors = []
+          for index, line in enumerate(lines):
+              if ' error:' in line or line.startswith('error:'):
+                  compiler_errors.extend(lines[max(0, index - 2):min(len(lines), index + 6)])
+          compiler_errors = list(dict.fromkeys(compiler_errors))
+          excerpt = lines[:8] + ['--- diagnostic lines ---'] + causes[-8:] + ['--- compiler diagnostics ---'] + (compiler_errors or ['No javac error lines found.']) + ['--- final log lines ---'] + lines[-12:]
           excerpt = [line if len(line) <= 180 else line[:177] + '...' for line in excerpt]
           message = '\n'.join(excerpt)[-2500:]
           message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
