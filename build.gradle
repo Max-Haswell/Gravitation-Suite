@@ -2,6 +2,10 @@ buildscript {
 	repositories {
 		mavenCentral()
 		maven {
+			name = "eclipse"
+			url = "https://repo.eclipse.org/content/groups/eclipse/"
+		}
+		maven {
 			name = "forge"
 			url = "https://maven.minecraftforge.net/"
 		}
@@ -29,7 +33,7 @@ apply plugin: 'forge'
 
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 
-ext.releaseVersion = "2.0.10"
+ext.releaseVersion = "2.0.11"
 ext.mcmodVersion = "1.7.10-${releaseVersion}"
 version = "v${releaseVersion}"
 group = "gravisuite"
