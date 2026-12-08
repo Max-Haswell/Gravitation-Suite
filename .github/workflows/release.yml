@@ -84,14 +84,21 @@ jobs:
             # before its release tag exists; use the checked-out commit for notes.
             release_commit="$GITHUB_SHA"
           fi
-          if [ -n "$previous_release_tag" ] && [ "$previous_release_tag" != "$RELEASE_TAG" ]; then
+          if [ -n "$previous_release_tag" ] \
+            && [ "$previous_release_tag" != "$RELEASE_TAG" ] \
+            && git merge-base --is-ancestor "$previous_release_tag" "$release_commit"; then
             revision_range="${previous_release_tag}..${release_commit}"
-          elif git show-ref --verify --quiet refs/remotes/origin/master; then
-            base_commit=$(git merge-base "$release_commit" origin/master)
-            revision_range="${base_commit}..${release_commit}"
           else
-            revision_range="$release_commit"
+            # The release list can be empty (or include this same tag during a rerun).
+            # Fall back to the closest earlier tag on this commit's ancestry.
+            fallback_previous_tag=$(git describe --tags --abbrev=0 "${release_commit}^" 2>/dev/null || true)
+            if [ -n "$fallback_previous_tag" ] && [ "$fallback_previous_tag" != "$RELEASE_TAG" ]; then
+              revision_range="${fallback_previous_tag}..${release_commit}"
+            else
+              revision_range="$release_commit"
+            fi
           fi
+          echo "Release notes range: $revision_range"
 
           notes_file="$RUNNER_TEMP/release-notes.md"
           {
