@@ -17,6 +17,7 @@ import ic2.api.item.ElectricItem;
 import ic2.api.item.IC2Items;
 import ic2.api.item.IElectricItem;
 import ic2.api.tile.IWrenchable;
+import ic2.core.block.machine.tileentity.TileEntityTerra;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -260,23 +261,16 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
          int metaData = world.getBlockMetadata(x, y, z);
          TileEntity tileEntity = world.getTileEntity(x, y, z);
 
-         try {
-            if(tileEntity.getClass().getName() == "TileEntityTerra") {
-               Method terraMethod = tileEntity.getClass().getMethod("ejectBlueprint", new Class[0]);
-               if(((Boolean)terraMethod.invoke((Object)null, new Object[0])).booleanValue()) {
-                  if(GraviSuite.isSimulating()) {
-                     this.dischargeItem(itemstack, entityPlayer, this.energyPerSwitchSide);
-                  }
-
-                  if(!GraviSuite.isSimulating()) {
-                     AudioManagerClient.playSound(entityPlayer, PositionSpec.Hand, "wrench");
-                  }
-
-                  return GraviSuite.isSimulating();
-               }
+         if(tileEntity instanceof IWrenchable && tileEntity instanceof TileEntityTerra && ((TileEntityTerra)tileEntity).ejectBlueprint()) {
+            if(GraviSuite.isSimulating()) {
+               this.dischargeItem(itemstack, entityPlayer, this.energyPerSwitchSide);
             }
-         } catch (Throwable var19) {
-            ;
+
+            if(!GraviSuite.isSimulating()) {
+               AudioManagerClient.playSound(entityPlayer, PositionSpec.Hand, "wrench");
+            }
+
+            return GraviSuite.isSimulating();
          }
 
          if(tileEntity instanceof IWrenchable) {

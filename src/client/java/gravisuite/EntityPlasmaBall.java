@@ -10,7 +10,6 @@ import gravisuite.ServerProxy;
 import gravisuite.TileEntityRelocatorPortal;
 import ic2.api.item.ElectricItem;
 import net.minecraft.block.Block;
-import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.projectile.EntityThrowable;
@@ -18,12 +17,13 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 
 public class EntityPlasmaBall extends EntityThrowable {
-   private EntityLivingBase ownerEntity;
+   private String ownerName = "";
    private double startX;
    private double startY;
    private double startZ;
@@ -37,7 +37,7 @@ public class EntityPlasmaBall extends EntityThrowable {
 
    public EntityPlasmaBall(World world, EntityLivingBase entityLiving, ItemRelocator.TeleportPoint tpPoint, byte entityType) {
       super(world, entityLiving);
-      this.ownerEntity = entityLiving;
+      this.ownerName = entityLiving.getCommandSenderName();
       this.startX = super.posX;
       this.startY = super.posY;
       this.startZ = super.posZ;
@@ -51,6 +51,9 @@ public class EntityPlasmaBall extends EntityThrowable {
 
    public EntityPlasmaBall(World world) {
       super(world);
+      this.maxRange = 32.0D;
+      this.speedPerTick = 1.33D;
+      this.dischargeArmorValue = 500000.0D;
    }
 
    protected void entityInit() {
@@ -69,6 +72,10 @@ public class EntityPlasmaBall extends EntityThrowable {
    }
 
    public void onUpdate() {
+      if(!super.worldObj.isRemote && this.targetTpPoint == null) {
+         this.setDead();
+         return;
+      }
       super.onUpdate();
       if(super.worldObj.isRemote) {
          ;
@@ -86,11 +93,57 @@ public class EntityPlasmaBall extends EntityThrowable {
    public void writeToNBT(NBTTagCompound nbt) {
       super.writeToNBT(nbt);
       nbt.setByte("actionType", this.actionType);
+      nbt.setString("gsOwnerName", this.ownerName == null ? "" : this.ownerName);
+      nbt.setDouble("gsStartX", this.startX);
+      nbt.setDouble("gsStartY", this.startY);
+      nbt.setDouble("gsStartZ", this.startZ);
+      nbt.setDouble("gsMaxRange", this.maxRange);
+      nbt.setDouble("gsSpeedPerTick", this.speedPerTick);
+      nbt.setDouble("gsDischargeArmorValue", this.dischargeArmorValue);
+      nbt.setInteger("gsTicksExisted", this.ticksExisted);
+      if(this.targetTpPoint != null) {
+         NBTTagCompound target = new NBTTagCompound();
+         target.setInteger("dimension", this.targetTpPoint.dimID);
+         target.setDouble("x", this.targetTpPoint.x);
+         target.setDouble("y", this.targetTpPoint.y);
+         target.setDouble("z", this.targetTpPoint.z);
+         target.setDouble("yaw", this.targetTpPoint.yaw);
+         target.setDouble("pitch", this.targetTpPoint.pitch);
+         target.setString("pointName", this.targetTpPoint.pointName == null ? "" : this.targetTpPoint.pointName);
+         target.setBoolean("defaultPoint", this.targetTpPoint.defPoint);
+         nbt.setTag("gsTargetTpPoint", target);
+      } else {
+         nbt.removeTag("gsTargetTpPoint");
+      }
    }
 
    public void readFromNBT(NBTTagCompound nbt) {
       super.readFromNBT(nbt);
       this.actionType = nbt.getByte("actionType");
+      this.dataWatcher.updateObject(30, Byte.valueOf(this.actionType));
+      this.ownerName = nbt.getString("gsOwnerName");
+      this.startX = nbt.hasKey("gsStartX") ? nbt.getDouble("gsStartX") : this.posX;
+      this.startY = nbt.hasKey("gsStartY") ? nbt.getDouble("gsStartY") : this.posY;
+      this.startZ = nbt.hasKey("gsStartZ") ? nbt.getDouble("gsStartZ") : this.posZ;
+      this.maxRange = nbt.hasKey("gsMaxRange") ? nbt.getDouble("gsMaxRange") : 32.0D;
+      this.speedPerTick = nbt.hasKey("gsSpeedPerTick") ? nbt.getDouble("gsSpeedPerTick") : 1.33D;
+      this.dischargeArmorValue = nbt.hasKey("gsDischargeArmorValue") ? nbt.getDouble("gsDischargeArmorValue") : 500000.0D;
+      this.ticksExisted = nbt.hasKey("gsTicksExisted") ? nbt.getInteger("gsTicksExisted") : 0;
+      if(nbt.hasKey("gsTargetTpPoint", 10)) {
+         NBTTagCompound target = nbt.getCompoundTag("gsTargetTpPoint");
+         this.targetTpPoint = new ItemRelocator.TeleportPoint();
+         this.targetTpPoint.dimID = target.getInteger("dimension");
+         this.targetTpPoint.x = target.getDouble("x");
+         this.targetTpPoint.y = target.getDouble("y");
+         this.targetTpPoint.z = target.getDouble("z");
+         this.targetTpPoint.yaw = target.getDouble("yaw");
+         this.targetTpPoint.pitch = target.getDouble("pitch");
+         this.targetTpPoint.pointName = target.getString("pointName");
+         this.targetTpPoint.defPoint = target.getBoolean("defaultPoint");
+      } else {
+         this.targetTpPoint = null;
+         this.setDead();
+      }
    }
 
    public byte getActionType() {
@@ -107,8 +160,7 @@ public class EntityPlasmaBall extends EntityThrowable {
                   if(ElectricItem.manager.getCharge(itemstack) < this.dischargeArmorValue) {
                      Helpers.teleportEntity(mop.entityHit, this.targetTpPoint);
                   } else if(GraviSuite.isSimulating()) {
-                     EntityClientPlayerMP senderPlayer = (EntityClientPlayerMP)this.ownerEntity;
-                     ServerProxy.sendPlayerMessage(player, this.ownerEntity.getCommandSenderName() + " " + Helpers.formatMessage("message.relocator.text.messageToTarget"));
+                     ServerProxy.sendPlayerMessage(player, this.ownerName + " " + Helpers.formatMessage("message.relocator.text.messageToTarget"));
                      ElectricItem.manager.discharge(itemstack, this.dischargeArmorValue, Integer.MAX_VALUE, true, false, false);
                   }
                } else {
@@ -149,14 +201,14 @@ public class EntityPlasmaBall extends EntityThrowable {
                super.worldObj.markBlockForUpdate(curPosX, curPosY, curPosZ);
                MinecraftServer minecraftserver = MinecraftServer.getServer();
                WorldServer targetServer = minecraftserver.worldServerForDimension(this.targetTpPoint.dimID);
-               targetServer.theChunkProviderServer.loadChunk((int)this.targetTpPoint.x >> 4, (int)this.targetTpPoint.z >> 4);
-               Block block = targetServer.getBlock((int)this.targetTpPoint.x, (int)this.targetTpPoint.y, (int)this.targetTpPoint.z);
+               targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(this.targetTpPoint.x) >> 4, MathHelper.floor_double(this.targetTpPoint.z) >> 4);
+               Block block = targetServer.getBlock(MathHelper.floor_double(this.targetTpPoint.x), MathHelper.floor_double(this.targetTpPoint.y), MathHelper.floor_double(this.targetTpPoint.z));
                if(!(block instanceof BlockRelocatorPortal)) {
-                  targetServer.setBlock((int)this.targetTpPoint.x, (int)this.targetTpPoint.y, (int)this.targetTpPoint.z, GraviSuite.blockRelocatorPortal);
-                  targetServer.markBlockForUpdate((int)this.targetTpPoint.x, (int)this.targetTpPoint.y, (int)this.targetTpPoint.z);
+                  targetServer.setBlock(MathHelper.floor_double(this.targetTpPoint.x), MathHelper.floor_double(this.targetTpPoint.y), MathHelper.floor_double(this.targetTpPoint.z), GraviSuite.blockRelocatorPortal);
+                  targetServer.markBlockForUpdate(MathHelper.floor_double(this.targetTpPoint.x), MathHelper.floor_double(this.targetTpPoint.y), MathHelper.floor_double(this.targetTpPoint.z));
                }
 
-               TileEntity tileEntity = targetServer.getTileEntity((int)this.targetTpPoint.x, (int)this.targetTpPoint.y, (int)this.targetTpPoint.z);
+               TileEntity tileEntity = targetServer.getTileEntity(MathHelper.floor_double(this.targetTpPoint.x), MathHelper.floor_double(this.targetTpPoint.y), MathHelper.floor_double(this.targetTpPoint.z));
                if(tileEntity instanceof TileEntityRelocatorPortal) {
                   ItemRelocator.TeleportPoint tmpPoint = new ItemRelocator.TeleportPoint();
                   tmpPoint.dimID = super.worldObj.provider.dimensionId;

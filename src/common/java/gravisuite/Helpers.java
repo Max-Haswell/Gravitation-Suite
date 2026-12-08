@@ -18,6 +18,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.play.server.S07PacketRespawn;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.MathHelper;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -196,7 +197,7 @@ public class Helpers
 			currentServer.removePlayerEntityDangerously(player);
 			player.isDead = false;
 			player.setLocationAndAngles(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
-			targetServer.theChunkProviderServer.loadChunk((int) tpPoint.x >> 4, (int) tpPoint.z >> 4);
+			targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(tpPoint.x) >> 4, MathHelper.floor_double(tpPoint.z) >> 4);
 			targetServer.spawnEntityInWorld(player);
 			targetServer.updateEntityWithOptionalForce(player, false);
 			player.setWorld(targetServer);
@@ -204,7 +205,7 @@ public class Helpers
 				currentServer.getPlayerManager().removePlayer(player);
 
 			targetServer.getPlayerManager().addPlayer(player);
-			targetServer.theChunkProviderServer.loadChunk((int) player.posX >> 4, (int) player.posZ >> 4);
+			targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(player.posX) >> 4, MathHelper.floor_double(player.posZ) >> 4);
 			player.playerNetServerHandler.setPlayerLocation(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
 			player.theItemInWorldManager.setWorld(targetServer);
 			player.mcServer.getConfigurationManager().updateTimeAndWeatherForPlayer(player, targetServer);
@@ -249,7 +250,7 @@ public class Helpers
 			}
 
 			entity.setLocationAndAngles(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
-			targetServer.theChunkProviderServer.loadChunk((int) tpPoint.x >> 4, (int) tpPoint.z >> 4);
+			targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(tpPoint.x) >> 4, MathHelper.floor_double(tpPoint.z) >> 4);
 			targetServer.spawnEntityInWorld(entity);
 			targetServer.updateEntityWithOptionalForce(entity, false);
 			entity.setWorld(targetServer);
@@ -276,7 +277,7 @@ public class Helpers
 					currentServer.getPlayerManager().removePlayer(player);
 
 				targetServer.getPlayerManager().addPlayer(player);
-				targetServer.theChunkProviderServer.loadChunk((int) player.posX >> 4, (int) player.posZ >> 4);
+				targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(player.posX) >> 4, MathHelper.floor_double(player.posZ) >> 4);
 				targetServer.updateEntityWithOptionalForce(entity, false);
 				player.playerNetServerHandler.setPlayerLocation(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
 				player.theItemInWorldManager.setWorld(targetServer);

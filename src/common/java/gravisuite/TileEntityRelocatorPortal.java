@@ -12,6 +12,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.WorldServer;
 
 public class TileEntityRelocatorPortal extends TileEntity {
@@ -36,16 +37,16 @@ public class TileEntityRelocatorPortal extends TileEntity {
          super.worldObj.removeTileEntity(super.xCoord, super.yCoord, super.zCoord);
          if(this.parentTeleportPoint != null) {
             WorldServer targetServer = minecraftserver.worldServerForDimension(this.parentTeleportPoint.dimID);
-            targetServer.theChunkProviderServer.loadChunk((int)this.parentTeleportPoint.x >> 4, (int)this.parentTeleportPoint.z >> 4);
-            Block block = targetServer.getBlock((int)this.parentTeleportPoint.x, (int)this.parentTeleportPoint.y, (int)this.parentTeleportPoint.z);
+            targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(this.parentTeleportPoint.x) >> 4, MathHelper.floor_double(this.parentTeleportPoint.z) >> 4);
+            Block block = targetServer.getBlock(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
             if(block == null) {
                return;
             }
 
             if(block instanceof BlockRelocatorPortal) {
-               targetServer.setBlockToAir((int)this.parentTeleportPoint.x, (int)this.parentTeleportPoint.y, (int)this.parentTeleportPoint.z);
-               targetServer.func_147479_m((int)this.parentTeleportPoint.x, (int)this.parentTeleportPoint.y, (int)this.parentTeleportPoint.z);
-               targetServer.removeTileEntity((int)this.parentTeleportPoint.x, (int)this.parentTeleportPoint.y, (int)this.parentTeleportPoint.z);
+               targetServer.setBlockToAir(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
+               targetServer.func_147479_m(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
+               targetServer.removeTileEntity(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
             }
          }
       }
@@ -56,8 +57,8 @@ public class TileEntityRelocatorPortal extends TileEntity {
       if(this.parentTeleportPoint != null) {
          MinecraftServer minecraftserver = MinecraftServer.getServer();
          WorldServer targetServer = minecraftserver.worldServerForDimension(this.parentTeleportPoint.dimID);
-         targetServer.theChunkProviderServer.loadChunk((int)this.parentTeleportPoint.x >> 4, (int)this.parentTeleportPoint.z >> 4);
-         Block block = targetServer.getBlock((int)this.parentTeleportPoint.x, (int)this.parentTeleportPoint.y, (int)this.parentTeleportPoint.z);
+         targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(this.parentTeleportPoint.x) >> 4, MathHelper.floor_double(this.parentTeleportPoint.z) >> 4);
+         Block block = targetServer.getBlock(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
          if(block == null) {
             return;
          }
@@ -121,8 +122,8 @@ public class TileEntityRelocatorPortal extends TileEntity {
       if(this.parentTeleportPoint != null) {
          MinecraftServer minecraftserver = MinecraftServer.getServer();
          WorldServer targetServer = minecraftserver.worldServerForDimension(this.parentTeleportPoint.dimID);
-         targetServer.theChunkProviderServer.loadChunk((int)this.parentTeleportPoint.x >> 4, (int)this.parentTeleportPoint.z >> 4);
-         TileEntity tileEntity = targetServer.getTileEntity((int)this.parentTeleportPoint.x, (int)this.parentTeleportPoint.y, (int)this.parentTeleportPoint.z);
+         targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(this.parentTeleportPoint.x) >> 4, MathHelper.floor_double(this.parentTeleportPoint.z) >> 4);
+         TileEntity tileEntity = targetServer.getTileEntity(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
          if(tileEntity != null && tileEntity instanceof TileEntityRelocatorPortal) {
             ((TileEntityRelocatorPortal)tileEntity).addEntityToList(entity);
          }
@@ -152,16 +153,16 @@ public class TileEntityRelocatorPortal extends TileEntity {
       if(this.parentTeleportPoint != null) {
          MinecraftServer minecraftserver = MinecraftServer.getServer();
          WorldServer targetServer = minecraftserver.worldServerForDimension(this.parentTeleportPoint.dimID);
-         targetServer.theChunkProviderServer.loadChunk((int)this.parentTeleportPoint.x >> 4, (int)this.parentTeleportPoint.z >> 4);
-         Block block = targetServer.getBlock((int)this.parentTeleportPoint.x, (int)this.parentTeleportPoint.y, (int)this.parentTeleportPoint.z);
+         targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(this.parentTeleportPoint.x) >> 4, MathHelper.floor_double(this.parentTeleportPoint.z) >> 4);
+         Block block = targetServer.getBlock(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
          if(block == null) {
             return;
          }
 
          if(block instanceof BlockRelocatorPortal) {
-            targetServer.setBlockToAir((int)this.parentTeleportPoint.x, (int)this.parentTeleportPoint.y, (int)this.parentTeleportPoint.z);
-            targetServer.func_147479_m((int)this.parentTeleportPoint.x, (int)this.parentTeleportPoint.y, (int)this.parentTeleportPoint.z);
-            targetServer.removeTileEntity((int)this.parentTeleportPoint.x, (int)this.parentTeleportPoint.y, (int)this.parentTeleportPoint.z);
+            targetServer.setBlockToAir(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
+            targetServer.func_147479_m(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
+            targetServer.removeTileEntity(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
          }
       }
 

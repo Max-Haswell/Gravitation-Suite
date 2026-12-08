@@ -9,7 +9,7 @@ on:
       release_tag:
         description: Stable release tag to build and publish
         required: true
-        default: v2.0.19
+        default: v2.0.20
         type: string
 
 permissions:
@@ -95,22 +95,48 @@ jobs:
 
           notes_file="$RUNNER_TEMP/release-notes.md"
           {
-            echo "# Внесённые изменения"
+            echo "### Внесённые изменения"
             echo
-            echo "| # | Коммит | Описание изменения |"
+            echo "| # | Описание изменения | Коммит |"
             echo "|---:|---|---|"
             release_number=0
-            while IFS=$'\t' read -r commit_sha subject; do
+            while IFS=$'\t' read -r commit_sha subject release_note_ru; do
               [ -n "$commit_sha" ] || continue
               release_number=$((release_number + 1))
               short_sha=${commit_sha:0:7}
-              subject=${subject//|/\\|}
-              printf '| %d | [`%s`](https://github.com/%s/commit/%s) | %s |\n' \
-                "$release_number" "$short_sha" "$GITHUB_REPOSITORY" "$commit_sha" "$subject"
-            done < <(git log --reverse --no-merges --format='%H%x09%s' "$revision_range")
+
+              if [ -n "$release_note_ru" ]; then
+                description="$release_note_ru"
+              elif [ "$commit_sha" = "0d4b0cb967e5db47b086251fb8f306d81452ac3d" ]; then
+                description='Исправлена обработка состояния мультиплеера и добавлена проверка пакетов релокатора.'
+              else
+                description="$subject"
+              fi
+
+              if [[ ! "$description" =~ [А-Яа-яЁё] ]]; then
+                echo "::error title=Russian release description required::Commit $short_sha must have a Russian subject or a single-line Release-Note-RU trailer."
+                exit 1
+              fi
+
+              description=${description//|/\\|}
+              printf '| %d | %s | [`%s`](https://github.com/%s/commit/%s) |\n' \
+                "$release_number" "$description" "$short_sha" "$GITHUB_REPOSITORY" "$commit_sha"
+            done < <(git log --reverse --no-merges --format='%H%x09%s%x09%(trailers:key=Release-Note-RU,valueonly)' "$revision_range")
             if [ "$release_number" -eq 0 ]; then
-              echo '| 1 | — | Изменений с предыдущего релиза нет. |'
+              echo '| 1 | Изменений с предыдущего релиза нет. | — |'
             fi
+            cat <<'INSTALLATION' | sed "s/@RELEASE_TAG@/${RELEASE_TAG}/g"
+
+          ---
+
+          ### Установка
+
+          1. Установите Minecraft 1.7.10 и совместимый Forge (сборка использует Forge 10.13.4.1614).
+          2. Установите [IndustrialCraft 2](https://github.com/Max-Haswell/Industrial-Craft-2/releases) для Minecraft 1.7.10 на клиент и сервер.
+          3. На клиенте поместите `Gravitation.Suite-@RELEASE_TAG@-client.jar` в папку `mods`.
+          4. На сервере поместите `Gravitation.Suite-@RELEASE_TAG@-server.jar` в папку `mods` вместо клиентского JAR. Сервер также требует [**EventHelper**](https://github.com/Max-Haswell/EventHelper/releases). Клиенту EventHelper не нужен.
+          5. Удалите предыдущие версии Gravitation Suite на клиенте и сервере, если таковые имеются.
+          INSTALLATION
           } > "$notes_file"
 
           if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
