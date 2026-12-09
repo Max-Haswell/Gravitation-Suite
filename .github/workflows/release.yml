@@ -33,6 +33,7 @@ jobs:
 
       - name: Verify stable version and build both jars
         env:
+          GRAVISUITE_GITHUB_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
         run: |
           set -eu
