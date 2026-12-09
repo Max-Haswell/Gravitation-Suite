@@ -173,6 +173,7 @@ public class GraviSuite {
    public static boolean disableRelocatorTranslocator;
    public static boolean disableVajraAccurate;
    public static boolean disableSounds;
+   public static boolean disableUpdateCheck;
    public static boolean logWrench;
    public static CreativeTabs ic2Tab;
    private static Class ASP;
@@ -229,12 +230,20 @@ public class GraviSuite {
          disableRelocatorTranslocator = config.get("Relocator settings", "Disable translocator mode", false).getBoolean(false);
          disableRelocatorPortal = config.get("Relocator settings", "Disable portal mode", false).getBoolean(false);
          disableSounds = config.get("Sounds settings", "Disable all sounds", false).getBoolean(false);
+         disableUpdateCheck = config.get("Update settings", "Disable update check", false).getBoolean(false);
          logWrench = true;
       } catch (Exception var7) {
          addLog("error while loading config file");
          throw new RuntimeException(var7);
       } finally {
          config.save();
+      }
+
+      if(!disableUpdateCheck) {
+         Mod modInfo = GraviSuite.class.getAnnotation(Mod.class);
+         if(modInfo != null) {
+            UpdateChecker.checkForUpdates(modInfo.version());
+         }
       }
 
       if(side == Side.CLIENT) {
