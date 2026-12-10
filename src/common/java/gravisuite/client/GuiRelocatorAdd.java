@@ -42,6 +42,8 @@ public class GuiRelocatorAdd extends GuiContainer {
    }
 
    protected void mouseClicked(int x, int y, int mouseButton) {
+      this.mouseX = x;
+      this.mouseY = y;
       super.mouseClicked(x, y, mouseButton);
       if(this.isPointInRegion(37, 37, 26, 13, this.mouseX, this.mouseY)) {
          this.sendPoint();
@@ -81,9 +83,9 @@ public class GuiRelocatorAdd extends GuiContainer {
    }
 
    public void drawScreen(int x, int y, float par3) {
-      super.drawScreen(x, y, par3);
       this.mouseX = x;
       this.mouseY = y;
+      super.drawScreen(x, y, par3);
       this.pointTextField.drawTextBox();
    }
 

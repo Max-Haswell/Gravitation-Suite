@@ -46,12 +46,16 @@ public class ItemSimpleItems extends Item {
       this.iconsList[6] = iconRegister.registerIcon("gravisuite:itemEngineBoost");
    }
 
-   public String getUnlocalizedName(ItemStack stack) {
-      return (String)itemNames.get(stack.getItemDamage());
+   private int getValidMetadata(int metadata) {
+      return metadata >= 0 && metadata < itemNames.size() ? metadata : 0;
    }
 
-   public IIcon getIconFromDamage(int par1) {
-      return this.iconsList[par1];
+   public String getUnlocalizedName(ItemStack stack) {
+      return itemNames.get(this.getValidMetadata(stack.getItemDamage()));
+   }
+
+   public IIcon getIconFromDamage(int metadata) {
+      return this.iconsList[this.getValidMetadata(metadata)];
    }
 
    public void getSubItems(Item item, CreativeTabs tabs, List itemList) {

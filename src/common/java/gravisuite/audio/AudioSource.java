@@ -36,6 +36,10 @@ public final class AudioSource implements Comparable<AudioSource> {
          GraviSuite.addLog("Invalid sound file: " + initialSoundFile);
       } else {
          this.position = AudioPosition.getFrom(obj1, positionSpec1);
+         if(this.position == null) {
+            GraviSuite.addLog("Invalid audio source position for " + initialSoundFile);
+            return;
+         }
          soundSystem1.newSource(priorized, sourceName1, url, initialSoundFile, loop, this.position.x, this.position.y, this.position.z, 0, ((AudioManagerClient)GraviSuite.audioManager).fadingDistance * Math.max(volume, 1.0F));
          this.valid = true;
          this.setVolume(volume);
@@ -43,7 +47,9 @@ public final class AudioSource implements Comparable<AudioSource> {
    }
 
    public int compareTo(AudioSource x) {
-      return this.culled?(int)((this.realVolume * 0.9F - x.realVolume) * 128.0F):(int)((this.realVolume - x.realVolume) * 128.0F);
+      float thisPriority = this.realVolume * (this.culled ? 0.9F : 1.0F);
+      float otherPriority = x.realVolume * (x.culled ? 0.9F : 1.0F);
+      return Float.compare(otherPriority, thisPriority);
    }
 
    public void remove() {
@@ -151,16 +157,16 @@ public final class AudioSource implements Comparable<AudioSource> {
          float x = (float)player.posX;
          float y = (float)player.posY;
          float z = (float)player.posZ;
-         float distance;
-         if(this.position != null && this.position.getWorld() == player.worldObj) {
-            float deltaX = this.position.x - x;
-            float deltaY = this.position.y - y;
-            float deltaZ = this.position.z - z;
-            distance = (float)Math.sqrt((double)(deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ));
-         } else {
-            distance = 1.0F;
+         if(this.position == null || this.position.getWorld() != player.worldObj) {
+            this.realVolume = 0.0F;
+            this.cull();
+            return;
          }
 
+         float deltaX = this.position.x - x;
+         float deltaY = this.position.y - y;
+         float deltaZ = this.position.z - z;
+         float distance = (float)Math.sqrt((double)(deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ));
          if(distance > maxDistance) {
             this.realVolume = 0.0F;
             this.cull();

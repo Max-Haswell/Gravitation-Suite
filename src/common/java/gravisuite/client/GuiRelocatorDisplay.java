@@ -108,6 +108,8 @@ public class GuiRelocatorDisplay extends GuiContainer {
    }
 
    protected void mouseClicked(int x, int y, int mouseButton) {
+      this.mouseX = x;
+      this.mouseY = y;
       super.mouseClicked(x, y, mouseButton);
       int xStart = (super.width - super.xSize) / 2;
       int yStart = (super.height - super.ySize) / 2;
@@ -139,7 +141,8 @@ public class GuiRelocatorDisplay extends GuiContainer {
    }
 
    public ItemStack getCurrentItem() {
-      return Minecraft.getMinecraft().thePlayer.inventory.getCurrentItem();
+      EntityPlayer player = Minecraft.getMinecraft().thePlayer;
+      return player == null ? null : player.inventory.getCurrentItem();
    }
 
    public void sendPoint() {
@@ -171,10 +174,11 @@ public class GuiRelocatorDisplay extends GuiContainer {
                   }
 
                   toolTipData.add(EnumChatFormatting.GOLD + "Hotkey: " + hotKey);
-                  toolTipData.add("Dimension: " + DimensionManager.getProvider(tmpPoint.dimID).getDimensionName());
+                  WorldProvider provider = DimensionManager.getProvider(tmpPoint.dimID);
+                  toolTipData.add("Dimension: " + (provider == null ? "Unknown (" + tmpPoint.dimID + ")" : provider.getDimensionName()));
                   toolTipData.add("Height: " + (int)tmpPoint.y);
                   toolTipData.add("X: " + (int)tmpPoint.x);
-                  toolTipData.add("Y: " + (int)tmpPoint.z);
+                  toolTipData.add("Z: " + (int)tmpPoint.z);
                   int realMouseX = this.mouseX - xStart;
                   int realMouseY = this.mouseY - yStart;
                   Helpers.renderTooltip(realMouseX - 2, realMouseY, toolTipData);
@@ -193,9 +197,9 @@ public class GuiRelocatorDisplay extends GuiContainer {
    }
 
    public void drawScreen(int x, int y, float par3) {
-      super.drawScreen(x, y, par3);
       this.mouseX = x;
       this.mouseY = y;
+      super.drawScreen(x, y, par3);
    }
 
    public void updateScreen() {

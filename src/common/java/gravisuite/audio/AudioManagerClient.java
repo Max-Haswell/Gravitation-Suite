@@ -9,6 +9,8 @@ import gravisuite.audio.AudioManager;
 import gravisuite.audio.AudioPosition;
 import gravisuite.audio.AudioSource;
 import gravisuite.audio.PositionSpec;
+import java.lang.ref.Reference;
+import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.net.URL;
@@ -45,6 +47,7 @@ public class AudioManagerClient extends AudioManager {
    private float masterVolume = 0.5F;
    public float defaultVolume = 1.2F;
    private int nextId = 0;
+   private final ReferenceQueue<Object> objectReferenceQueue = new ReferenceQueue<Object>();
    private final Map<AudioManagerClient.WeakObject, List<AudioSource>> objectToAudioSourceMap = new HashMap<AudioManagerClient.WeakObject, List<AudioSource>>();
 
    public void initialize() {
@@ -209,13 +212,17 @@ public class AudioManagerClient extends AudioManager {
 
          EntityPlayer player = Minecraft.getMinecraft().thePlayer;
          List<AudioManagerClient.WeakObject> audioSourceObjectsToRemove = new Vector<AudioManagerClient.WeakObject>();
+         Reference<?> enqueuedReference;
+         while((enqueuedReference = this.objectReferenceQueue.poll()) != null) {
+            audioSourceObjectsToRemove.add((AudioManagerClient.WeakObject)enqueuedReference);
+         }
          if(player == null) {
             audioSourceObjectsToRemove.addAll(this.objectToAudioSourceMap.keySet());
          } else {
             Queue<AudioSource> validAudioSources = new PriorityQueue<AudioSource>();
 
             for(Entry<AudioManagerClient.WeakObject, List<AudioSource>> entry : this.objectToAudioSourceMap.entrySet()) {
-               if(entry.getKey().isEnqueued()) {
+               if(entry.getKey().get() == null) {
                   audioSourceObjectsToRemove.add(entry.getKey());
                } else {
                   for(AudioSource audioSource : entry.getValue()) {
@@ -256,7 +263,7 @@ public class AudioManagerClient extends AudioManager {
          String sourceName = getSourceName(this.nextId);
          ++this.nextId;
          AudioSource audioSource = new AudioSource(this.soundSystem, sourceName, obj, positionSpec, initialSoundFile, loop, priorized, volume);
-         AudioManagerClient.WeakObject key = new AudioManagerClient.WeakObject(obj);
+         AudioManagerClient.WeakObject key = new AudioManagerClient.WeakObject(obj, this.objectReferenceQueue);
          if(!this.objectToAudioSourceMap.containsKey(key)) {
             this.objectToAudioSourceMap.put(key, new LinkedList<AudioSource>());
          }
@@ -272,7 +279,7 @@ public class AudioManagerClient extends AudioManager {
          if(obj instanceof AudioManagerClient.WeakObject) {
             key = (AudioManagerClient.WeakObject)obj;
          } else {
-            key = new AudioManagerClient.WeakObject(obj);
+            key = new AudioManagerClient.WeakObject(obj, this.objectReferenceQueue);
          }
 
          if(this.objectToAudioSourceMap.containsKey(key)) {
@@ -330,17 +337,32 @@ public class AudioManagerClient extends AudioManager {
    }
 
    public static class WeakObject extends WeakReference<Object> {
+      private final int hash;
+
       public WeakObject(Object obj) {
          super(obj);
+         this.hash = System.identityHashCode(obj);
+      }
+
+      public WeakObject(Object obj, ReferenceQueue<Object> queue) {
+         super(obj, queue);
+         this.hash = System.identityHashCode(obj);
       }
 
       public boolean equals(Object object) {
-         return object instanceof AudioManagerClient.WeakObject?((AudioManagerClient.WeakObject)object).get() == this.get():this.get() == object;
+         if(this == object) {
+            return true;
+         }
+         if(!(object instanceof AudioManagerClient.WeakObject)) {
+            return false;
+         }
+
+         Object referent = this.get();
+         return referent != null && referent == ((AudioManagerClient.WeakObject)object).get();
       }
 
       public int hashCode() {
-         Object object = this.get();
-         return object == null?0:object.hashCode();
+         return this.hash;
       }
    }
 }

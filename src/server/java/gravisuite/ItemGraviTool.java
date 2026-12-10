@@ -8,10 +8,7 @@ import com.google.common.collect.Sets;
 import cpw.mods.fml.common.eventhandler.Event.Result;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import gravisuite.audio.AudioManagerClient;
-import gravisuite.audio.PositionSpec;
 import gravisuite.keyboard.Keyboard;
-import gravisuite.keyboard.KeyboardClient;
 import gravisuite.redpower.coreLib;
 import ic2.api.item.ElectricItem;
 import ic2.api.item.IC2Items;
@@ -147,9 +144,6 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 				ServerProxy.sendPlayerMessage(player, "§d" + Helpers.formatMessage("graviTool.snap.Screwdriver") + " " + "§a" + Helpers.formatMessage("message.text.activated"));
 		}
 
-		if (!GraviSuite.isSimulating() && KeyboardClient.isModeKeyPress(player))
-			AudioManagerClient.playSound(player, PositionSpec.Hand, "toolChange");
-
 		return stack;
 	}
 
@@ -264,9 +258,6 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 						if (GraviSuite.isSimulating())
 							this.dischargeItem(stack, player, this.energyPerSwitchSide);
 
-						if (!GraviSuite.isSimulating())
-							AudioManagerClient.playSound(player, PositionSpec.Hand, "wrench");
-
 						return GraviSuite.isSimulating();
 					}
 
@@ -288,9 +279,6 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 						wrenchable.setFacing((short) side);
 						this.dischargeItem(stack, player, this.energyPerSwitchSide);
 					}
-
-					if (!GraviSuite.isSimulating())
-						AudioManagerClient.playSound(player, PositionSpec.Hand, "wrench");
 
 					return GraviSuite.isSimulating();
 				}
@@ -333,8 +321,6 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 						world.setBlockToAir(x, y, z);
 					}
 
-					if (!GraviSuite.isSimulating())
-						AudioManagerClient.playSound(player, PositionSpec.Hand, "wrench");
 				}
 			}
 
@@ -351,8 +337,6 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 							player.swingItem();
 							this.dischargeItem(stack, player, this.energyPerWrenchStandartOperation);
 						}
-						else
-							AudioManagerClient.playSound(player, PositionSpec.Hand, "wrench");
 
 						return true;
 					}
@@ -432,9 +416,6 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 						this.dischargeItem(stack, player, this.energyPerTreeTap);
 					}
 
-					if (!GraviSuite.isSimulating())
-						AudioManagerClient.playSound(player, PositionSpec.Hand, "Treetap");
-
 					return true;
 				}
 			}
@@ -454,7 +435,6 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 					{
 						if (GraviSuite.isSimulating())
 						{
-							this.ejectHarz(world, x, y, z, side, 1);
 							if (stacks != null)
 								stacks.add(copyWithSize(IC2Items.getItem("resin"), 1));
 							else
@@ -534,9 +514,6 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 								if (rotation > maxRotation)
 									rotation = 0;
 
-								if (!GraviSuite.isSimulating())
-									AudioManagerClient.playSound(player, PositionSpec.Hand, "wrench");
-
 								if (GraviSuite.isSimulating())
 								{
 									this.dischargeItem(stack, player, this.energyPerWrenchStandartOperation);
@@ -566,9 +543,6 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 					if (meta > 5)
 						meta = 0;
 
-					if (!GraviSuite.isSimulating())
-						AudioManagerClient.playSound(player, PositionSpec.Hand, "wrench");
-
 					if (GraviSuite.isSimulating())
 					{
 						this.dischargeItem(stack, player, this.energyPerWrenchStandartOperation);
@@ -588,8 +562,6 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 		}
 		else
 		{
-			if (!GraviSuite.isSimulating())
-				AudioManagerClient.playSound(player, PositionSpec.Hand, "wrench");
 
 			if (GraviSuite.isSimulating())
 			{
@@ -694,7 +666,7 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 	{
 		NBTTagCompound nbttagcompound = GraviSuite.getOrCreateNbtData(itemstack);
 		Integer textureIndex = nbttagcompound.getInteger("textureIndex");
-		if (textureIndex.intValue() <= 0)
+		if (textureIndex.intValue() < 0 || textureIndex.intValue() >= iconsList.length)
 			textureIndex = hoeTextureIndex;
 
 		return textureIndex;
@@ -759,8 +731,6 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 			Integer toolMode = readToolMode(itemstack);
 			this.dischargeItem(itemstack, player, this.energyPerWrenchStandartOperation);
 		}
-		else
-			AudioManagerClient.playSound(player, PositionSpec.Hand, "wrench");
 
 	}
 

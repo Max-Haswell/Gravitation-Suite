@@ -120,19 +120,24 @@ public class ItemVajra extends ItemTool implements IElectricItem
 						boolean dropFlag = false;
 						if (block.canSilkHarvest(world, player, x, y, z, meta))
 						{
-							ArrayList<ItemStack> items = new ArrayList();
-							ItemStack stack = this.createStackedBlock(block, meta);
-							if (stack != null)
-								items.add(stack);
-
-							ForgeEventFactory.fireBlockHarvesting(items, world, block, x, y, z, meta, 0, 1.0F, true, player);
-
-							for (ItemStack is : items)
+							block.onBlockHarvested(world, x, y, z, meta, player);
+							if (block.removedByPlayer(world, player, x, y, z, true))
 							{
-								ItemGraviTool.dropAsEntity(world, x, y, z, is);
-							}
+								block.onBlockDestroyedByPlayer(world, x, y, z, meta);
+								ArrayList<ItemStack> items = new ArrayList();
+								ItemStack stack = this.createStackedBlock(block, meta);
+								if (stack != null)
+									items.add(stack);
 
-							dropFlag = true;
+								ForgeEventFactory.fireBlockHarvesting(items, world, block, x, y, z, meta, 0, 1.0F, true, player);
+
+								for (ItemStack is : items)
+								{
+									ItemGraviTool.dropAsEntity(world, x, y, z, is);
+								}
+
+								dropFlag = true;
+							}
 						}
 						else
 						{
@@ -140,33 +145,23 @@ public class ItemVajra extends ItemTool implements IElectricItem
 							if (count > 0)
 							{
 								int exp = block.getExpDrop(world, meta, EnchantmentHelper.getEnchantmentLevel(Enchantment.fortune.effectId, itemstack));
-								block.dropXpOnBlockBreak(world, x, y, z, exp);
-
-								/* TODO gamerforEA code replace, old code:
-								block.harvestBlock(world, entityplayer, i, j, k, metaData);
-								block.onBlockHarvested(world, i, j, k, metaData, entityplayer);
-								float blockHardness = block.getBlockHardness(world, i, j, k); */
 								float blockHardness = block.getBlockHardness(world, x, y, z);
 
 								block.onBlockHarvested(world, x, y, z, meta, player);
 								if (block.removedByPlayer(world, player, x, y, z, true))
 								{
 									block.onBlockDestroyedByPlayer(world, x, y, z, meta);
+									block.dropXpOnBlockBreak(world, x, y, z, exp);
 									block.harvestBlock(world, player, x, y, z, meta);
+									if (blockHardness > 0.0F)
+										this.onBlockDestroyed(itemstack, world, block, x, y, z, player);
+									dropFlag = true;
 								}
-								// TODO gamerforEA code end
-
-								if (blockHardness > 0.0F)
-									this.onBlockDestroyed(itemstack, world, block, x, y, z, player);
-
-								world.func_147479_m(x, y, z);
-								dropFlag = true;
 							}
 						}
 
 						if (dropFlag)
 						{
-							world.setBlockToAir(x, y, z);
 							world.func_147479_m(x, y, z);
 							world.playAuxSFX(2001, x, y, z, Block.getIdFromBlock(block) + (meta << 12));
 							ElectricItem.manager.use(itemstack, this.energyPerOperation, player);
@@ -191,7 +186,9 @@ public class ItemVajra extends ItemTool implements IElectricItem
 	{
 		int j = 0;
 		Item item = Item.getItemFromBlock(block);
-		if (item != null && item.getHasSubtypes())
+		if (item == null)
+			return null;
+		if (item.getHasSubtypes())
 			j = meta;
 
 		return new ItemStack(item, 1, j);

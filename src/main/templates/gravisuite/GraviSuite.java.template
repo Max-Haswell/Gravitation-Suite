@@ -185,8 +185,10 @@ public class GraviSuite {
 
    public static void getIC2Tab() {
       for(int i = 0; i < CreativeTabs.creativeTabArray.length; ++i) {
-         if(CreativeTabs.creativeTabArray[i].getTabLabel() == "IC2") {
-            ic2Tab = CreativeTabs.creativeTabArray[i];
+         CreativeTabs tab = CreativeTabs.creativeTabArray[i];
+         if(tab != null && "IC2".equals(tab.getTabLabel())) {
+            ic2Tab = tab;
+            break;
          }
       }
 

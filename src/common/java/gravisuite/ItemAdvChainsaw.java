@@ -77,8 +77,9 @@ public class ItemAdvChainsaw extends ItemTool implements IElectricItem {
       this.mineableBlocks.add(Blocks.cactus);
       this.mineableBlocks.add(Blocks.snow);
       ItemStack tmpItem = IC2Items.getItem("rubberLeaves");
-      if(tmpItem != null) {
-         this.mineableBlocks.add(tmpItem);
+      Block rubberLeaves = Helpers.getBlock(tmpItem);
+      if(rubberLeaves != null) {
+         this.mineableBlocks.add(rubberLeaves);
       }
 
    }

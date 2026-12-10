@@ -107,38 +107,43 @@ public class ItemVajra extends ItemTool implements IElectricItem {
                if(GraviSuite.isSimulating()) {
                   Boolean dropFlag = Boolean.valueOf(false);
                   if(block.canSilkHarvest(world, entityplayer, i, j, k, metaData)) {
-                     ArrayList<ItemStack> items = new ArrayList();
-                     ItemStack stack = this.createStackedBlock(block, metaData);
-                     if(stack != null) {
-                        items.add(stack);
+                     block.onBlockHarvested(world, i, j, k, metaData, entityplayer);
+                     if(block.removedByPlayer(world, entityplayer, i, j, k, true)) {
+                        block.onBlockDestroyedByPlayer(world, i, j, k, metaData);
+                        ArrayList<ItemStack> items = new ArrayList();
+                        ItemStack stack = this.createStackedBlock(block, metaData);
+                        if(stack != null) {
+                           items.add(stack);
+                        }
+
+                        ForgeEventFactory.fireBlockHarvesting(items, world, block, i, j, k, metaData, 0, 1.0F, true, entityplayer);
+
+                        for(ItemStack is : items) {
+                           ItemGraviTool.dropAsEntity(world, i, j, k, is);
+                        }
+
+                        dropFlag = Boolean.valueOf(true);
                      }
-
-                     ForgeEventFactory.fireBlockHarvesting(items, world, block, i, j, k, metaData, 0, 1.0F, true, entityplayer);
-
-                     for(ItemStack is : items) {
-                        ItemGraviTool.dropAsEntity(world, i, j, k, is);
-                     }
-
-                     dropFlag = Boolean.valueOf(true);
                   } else {
                      int count = block.quantityDropped(metaData, EnchantmentHelper.getEnchantmentLevel(Enchantment.fortune.effectId, itemstack), world.rand);
                      if(count > 0) {
                         int exp = block.getExpDrop(world, metaData, EnchantmentHelper.getEnchantmentLevel(Enchantment.fortune.effectId, itemstack));
-                        block.dropXpOnBlockBreak(world, i, j, k, exp);
-                        block.harvestBlock(world, entityplayer, i, j, k, metaData);
-                        block.onBlockHarvested(world, i, j, k, metaData, entityplayer);
                         float blockHardness = block.getBlockHardness(world, i, j, k);
-                        if(blockHardness > 0.0F) {
-                           this.onBlockDestroyed(itemstack, world, block, i, j, k, entityplayer);
-                        }
+                        block.onBlockHarvested(world, i, j, k, metaData, entityplayer);
+                        if(block.removedByPlayer(world, entityplayer, i, j, k, true)) {
+                           block.onBlockDestroyedByPlayer(world, i, j, k, metaData);
+                           block.dropXpOnBlockBreak(world, i, j, k, exp);
+                           block.harvestBlock(world, entityplayer, i, j, k, metaData);
+                           if(blockHardness > 0.0F) {
+                              this.onBlockDestroyed(itemstack, world, block, i, j, k, entityplayer);
+                           }
 
-                        world.func_147479_m(i, j, k);
-                        dropFlag = Boolean.valueOf(true);
+                           dropFlag = Boolean.valueOf(true);
+                        }
                      }
                   }
 
                   if(dropFlag.booleanValue()) {
-                     world.setBlockToAir(i, j, k);
                      world.func_147479_m(i, j, k);
                      world.playAuxSFX(2001, i, j, k, Block.getIdFromBlock(block) + (metaData << 12));
                      ElectricItem.manager.use(itemstack, (double)this.energyPerOperation, entityplayer);
@@ -161,7 +166,10 @@ public class ItemVajra extends ItemTool implements IElectricItem {
    protected ItemStack createStackedBlock(Block block, int meta) {
       int j = 0;
       Item item = Item.getItemFromBlock(block);
-      if(item != null && item.getHasSubtypes()) {
+      if(item == null) {
+         return null;
+      }
+      if(item.getHasSubtypes()) {
          j = meta;
       }
 

@@ -148,8 +148,12 @@ public class WorldCoord implements Comparable {
    }
 
    public int compareTo(Object var1) {
-      WorldCoord var2 = (WorldCoord)var1;
-      return this.x == var2.x?(this.y == var2.y?this.z - var2.z:this.y - var2.y):this.x - var2.x;
+      WorldCoord other = (WorldCoord)var1;
+      int comparison = Integer.compare(this.x, other.x);
+      if(comparison == 0) {
+         comparison = Integer.compare(this.y, other.y);
+      }
+      return comparison == 0 ? Integer.compare(this.z, other.z) : comparison;
    }
 
    public boolean equals(Object var1) {
@@ -177,17 +181,17 @@ public class WorldCoord implements Comparable {
          WorldCoord var4 = (WorldCoord)var2;
          switch(this.dir) {
          case 0:
-            return var3.y - var4.y;
+            return Integer.compare(var3.y, var4.y);
          case 1:
-            return var4.y - var3.y;
+            return Integer.compare(var4.y, var3.y);
          case 2:
-            return var3.z - var4.z;
+            return Integer.compare(var3.z, var4.z);
          case 3:
-            return var4.z - var3.z;
+            return Integer.compare(var4.z, var3.z);
          case 4:
-            return var3.x - var4.x;
+            return Integer.compare(var3.x, var4.x);
          default:
-            return var4.x - var3.x;
+            return Integer.compare(var4.x, var3.x);
          }
       }
 

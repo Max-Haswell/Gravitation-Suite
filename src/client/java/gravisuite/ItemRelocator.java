@@ -132,7 +132,7 @@ public class ItemRelocator extends ItemTool implements IElectricItem {
 
    public static List<ItemRelocator.TeleportPoint> loadTeleportPoints(ItemStack itemStack) {
       if(itemStack == null) {
-         return null;
+         return Lists.newArrayList();
       } else {
          if(itemStack.stackTagCompound == null) {
             itemStack.stackTagCompound = new NBTTagCompound();
@@ -250,12 +250,12 @@ public class ItemRelocator extends ItemTool implements IElectricItem {
             ServerProxy.sendPlayerMessage(player, EnumChatFormatting.RED + Helpers.formatMessage("message.relocator.text.noPoint"));
          }
 
-         return null;
+         return pointExists;
       }
    }
 
    public static ItemRelocator.TeleportPoint getTeleportPointByName(ItemStack itemStack, String ptName) {
-      if(itemStack != null && ptName != "") {
+      if(itemStack != null && ptName != null && !ptName.isEmpty()) {
          List<ItemRelocator.TeleportPoint> tpList = Lists.newArrayList();
          tpList.addAll(loadTeleportPoints(itemStack));
 
@@ -342,7 +342,7 @@ public class ItemRelocator extends ItemTool implements IElectricItem {
    public static Integer readToolMode(ItemStack itemstack) {
       NBTTagCompound nbttagcompound = GraviSuite.getOrCreateNbtData(itemstack);
       Integer toolMode = Integer.valueOf(nbttagcompound.getInteger("toolMode"));
-      if(toolMode.intValue() < 0 || toolMode.intValue() > 3) {
+      if(toolMode.intValue() < 0 || toolMode.intValue() > 2) {
          toolMode = Integer.valueOf(0);
       }
 

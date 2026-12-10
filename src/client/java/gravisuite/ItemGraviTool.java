@@ -441,7 +441,6 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
                   return false;
                } else {
                   if(GraviSuite.isSimulating()) {
-                     this.ejectHarz(world, x, y, z, side, 1);
                      if(stacks != null) {
                         stacks.add(copyWithSize(IC2Items.getItem("resin"), 1));
                      } else {
@@ -645,7 +644,7 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
    public static Integer readTextureIndex(ItemStack itemstack) {
       NBTTagCompound nbttagcompound = GraviSuite.getOrCreateNbtData(itemstack);
       Integer textureIndex = Integer.valueOf(nbttagcompound.getInteger("textureIndex"));
-      if(textureIndex.intValue() <= 0) {
+      if(textureIndex.intValue() < 0 || textureIndex.intValue() >= iconsList.length) {
          textureIndex = Integer.valueOf(hoeTextureIndex);
       }
 

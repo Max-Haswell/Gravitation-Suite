@@ -76,6 +76,9 @@ public class ClientProxy extends ServerProxy {
    }
 
    public void registerSoundHandler() {
+      if(GraviSuite.audioManager != null) {
+         GraviSuite.audioManager.initialize();
+      }
    }
 
    public void registerRenderers() {

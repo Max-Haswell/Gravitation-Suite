@@ -58,6 +58,9 @@ public class ClientTickHandler {
          GraviSuite.proxy.clearPlayerState(null);
       }
 
+      if(GraviSuite.audioManager != null) {
+         GraviSuite.audioManager.onTick();
+      }
    }
 
    public static void onTickPlayer(EntityPlayer player) {
@@ -167,7 +170,7 @@ public class ClientTickHandler {
             elevelFontWidth = mc.fontRenderer.getStringWidth(elevelname + Integer.toString(Math.round(energyStatus)) + "%");
          }
 
-         if(elevelString != "") {
+         if(!elevelString.isEmpty()) {
             ScaledResolution scaledresolution = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
             int disp_width = scaledresolution.getScaledWidth();
             int disp_height = scaledresolution.getScaledHeight();
@@ -179,7 +182,7 @@ public class ClientTickHandler {
             }
 
             if(GraviSuite.hudPos == 2) {
-               if(statusString != "") {
+               if(!statusString.isEmpty()) {
                   xPos = disp_width - statusFontWidth - 2;
                }
 
@@ -196,7 +199,7 @@ public class ClientTickHandler {
             }
 
             if(GraviSuite.hudPos == 4) {
-               if(statusString != "") {
+               if(!statusString.isEmpty()) {
                   xPos = disp_width - statusFontWidth - 2;
                }
 
@@ -205,7 +208,7 @@ public class ClientTickHandler {
                yPos2 = yPos - yOffset - mc.fontRenderer.FONT_HEIGHT;
             }
 
-            if(statusString != "") {
+            if(!statusString.isEmpty()) {
                mc.ingameGUI.drawString(mc.fontRenderer, statusString, xPos, yPos, 16777215);
                mc.ingameGUI.drawString(mc.fontRenderer, elevelString, xPos2, yPos2, 16777215);
             } else {

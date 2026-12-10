@@ -36,6 +36,8 @@ public class Helpers
 
 	public static Block getBlock(ItemStack stack)
 	{
+		if (stack == null)
+			return null;
 		Item item = stack.getItem();
 		return item instanceof ItemBlock ? ((ItemBlock) item).field_150939_a : null;
 	}
@@ -157,7 +159,7 @@ public class Helpers
 
 		boolean changeDim = entity.worldObj.provider.dimensionId != tpPoint.dimID;
 		if (changeDim)
-			teleportToDimensionNew(entity, tpPoint);
+			return teleportToDimensionNew(entity, tpPoint);
 		else
 		{
 			Entity mount = entity.ridingEntity;
@@ -248,7 +250,7 @@ public class Helpers
 				mount = teleportToDimensionNew(mount, tpPoint);
 			}
 
-			tpPoint.y += 0.5D;
+			double targetY = tpPoint.y + 0.5D;
 			currentServer.updateEntityWithOptionalForce(entity, false);
 			if (entity instanceof EntityPlayerMP)
 			{
@@ -264,7 +266,7 @@ public class Helpers
 				entity.isDead = false;
 			}
 
-			entity.setLocationAndAngles(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
+			entity.setLocationAndAngles(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
 			targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(tpPoint.x) >> 4, MathHelper.floor_double(tpPoint.z) >> 4);
 			targetServer.spawnEntityInWorld(entity);
 			targetServer.updateEntityWithOptionalForce(entity, false);
@@ -279,7 +281,7 @@ public class Helpers
 				if (entity == null)
 					return null;
 
-				entity.setLocationAndAngles(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
+				entity.setLocationAndAngles(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
 				targetServer.spawnEntityInWorld(entity);
 				entity.setWorld(targetServer);
 				entity.dimension = tpPoint.dimID;
@@ -294,16 +296,16 @@ public class Helpers
 				targetServer.getPlayerManager().addPlayer(player);
 				targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(player.posX) >> 4, MathHelper.floor_double(player.posZ) >> 4);
 				targetServer.updateEntityWithOptionalForce(entity, false);
-				player.playerNetServerHandler.setPlayerLocation(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
+				player.playerNetServerHandler.setPlayerLocation(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
 				player.theItemInWorldManager.setWorld(targetServer);
 				player.mcServer.getConfigurationManager().updateTimeAndWeatherForPlayer(player, targetServer);
 				player.mcServer.getConfigurationManager().syncPlayerInventory(player);
 				FMLCommonHandler.instance().firePlayerChangedDimensionEvent(player, currentDim, tpPoint.dimID);
-				player.setPositionAndUpdate(tpPoint.x, tpPoint.y, tpPoint.z);
-				player.setLocationAndAngles(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
+				player.setPositionAndUpdate(tpPoint.x, targetY, tpPoint.z);
+				player.setLocationAndAngles(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
 			}
 
-			entity.setLocationAndAngles(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
+			entity.setLocationAndAngles(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
 			if (mount != null)
 			{
 				if (entity instanceof EntityPlayerMP)
@@ -312,7 +314,14 @@ public class Helpers
 				System.out.println("Mount entity");
 				entity.mountEntity(mount);
 				targetServer.updateEntities();
-				teleportEntity(entity, tpPoint);
+				ItemRelocator.TeleportPoint mountedPoint = new ItemRelocator.TeleportPoint();
+				mountedPoint.dimID = tpPoint.dimID;
+				mountedPoint.x = tpPoint.x;
+				mountedPoint.y = targetY;
+				mountedPoint.z = tpPoint.z;
+				mountedPoint.yaw = tpPoint.yaw;
+				mountedPoint.pitch = tpPoint.pitch;
+				teleportEntity(entity, mountedPoint);
 			}
 		}
 

@@ -127,6 +127,7 @@ public class ItemGraviChestPlate extends ItemArmor implements IElectricItem, IMe
 
          player.fallDistance = 0.0F;
          if(!player.onGround && player.capabilities.isFlying && Keyboard.isBoostKeyDown(player)) {
+            currCharge = getCharge(itemStack);
             this.boostMode(player, itemStack);
             if(currCharge <= dischargeInFlight * boostMultiplier && !player.capabilities.isCreativeMode) {
                ServerProxy.sendPlayerMessage(player, Helpers.formatMessage("message.graviChestPlate.noEnergyToBoost"));
@@ -166,9 +167,6 @@ public class ItemGraviChestPlate extends ItemArmor implements IElectricItem, IMe
          int currCharge = getCharge(itemstack);
          if(currCharge > dischargeInFlight * boostMultiplier || player.capabilities.isCreativeMode) {
             player.moveFlying(player.moveStrafing, player.moveForward, boostSpeed);
-            if(!player.capabilities.isCreativeMode) {
-               ElectricItem.manager.discharge(itemstack, (double)(dischargeInFlight * boostMultiplier), 3, true, false, false);
-            }
          }
       }
 

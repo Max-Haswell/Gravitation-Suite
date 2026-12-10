@@ -196,7 +196,7 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem
 									Block localBlock = world.getBlock(xPos, yPos, zPos);
 									if (localBlock != null && this.canHarvestBlock(localBlock, stack))
 										if (localBlock.getBlockHardness(world, xPos, yPos, zPos) >= 0F)
-											if (materials.contains(localBlock.getMaterial()) || block == Blocks.monster_egg)
+											if (materials.contains(localBlock.getMaterial()) || localBlock == Blocks.monster_egg)
 											{
 												// TODO gamerforEA code start
 												if (EventConfig.advDDrillEvent && EventUtils.cantBreak(player, xPos, yPos, zPos))

@@ -272,7 +272,7 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem {
                         } else {
                            Block localBlock = world.getBlock(xPos, yPos, zPos);
                            int localMeta = world.getBlockMetadata(xPos, yPos, zPos);
-                           boolean canHarvest = this.canHarvestBlock(block, stack);
+                           boolean canHarvest = this.canHarvestBlock(localBlock, stack);
                            float localHardness = localBlock == null?Float.MAX_VALUE:localBlock.getBlockHardness(world, xPos, yPos, zPos);
                            if(canHarvest) {
                               boolean cancelHarvest = false;
