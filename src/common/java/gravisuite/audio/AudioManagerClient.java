@@ -38,10 +38,10 @@ public class AudioManagerClient extends AudioManager {
    private boolean enabled = true;
    private int maxSourceCount = 32;
    private final int streamingSourceCount = 4;
-   private SoundManager soundManager;
+   private volatile SoundManager soundManager;
    private Field soundManagerLoaded;
    private volatile Thread initThread;
-   private SoundSystem soundSystem = null;
+   private volatile SoundSystem soundSystem = null;
    private float masterVolume = 0.5F;
    public float defaultVolume = 1.2F;
    private int nextId = 0;
@@ -84,50 +84,84 @@ public class AudioManagerClient extends AudioManager {
 
    @SubscribeEvent
    public void onSoundSetup(SoundLoadEvent event) {
-      if(this.enabled) {
-         this.objectToAudioSourceMap.clear();
-         GraviSuite.addLog("Audio starting.");
+      if(!this.enabled) {
+         return;
+      }
+
+      Thread previousThread;
+      synchronized(this) {
+         previousThread = this.initThread;
+         this.initThread = null;
          this.soundSystem = null;
-         this.soundManager = getSoundManager();
-         this.initThread = new Thread(new Runnable() {
-            public void run() {
-               while(true) {
-                  try {
-                     if(!Thread.currentThread().isInterrupted()) {
-                        System.out.println("Thread");
+         this.soundManager = null;
+      }
+      if(previousThread != null) {
+         previousThread.interrupt();
+      }
 
-                        boolean loaded;
-                        try {
-                           loaded = AudioManagerClient.this.soundManagerLoaded.getBoolean(AudioManagerClient.this.soundManager);
-                        } catch (Exception var3) {
-                           throw new RuntimeException(var3);
-                        }
+      this.objectToAudioSourceMap.clear();
+      GraviSuite.addLog("Audio starting.");
 
-                        if(!loaded) {
-                           Thread.sleep(100L);
-                           continue;
-                        }
+      final SoundManager currentSoundManager;
+      try {
+         currentSoundManager = getSoundManager();
+      } catch (RuntimeException exception) {
+         GraviSuite.addLog("Audio unavailable: unable to access SoundManager: " + exception.getMessage());
+         return;
+      }
+      if(currentSoundManager == null || this.soundManagerLoaded == null) {
+         GraviSuite.addLog("Audio unavailable: SoundManager was not found.");
+         return;
+      }
 
-                        AudioManagerClient var10001 = AudioManagerClient.this;
-                        AudioManagerClient.this.soundSystem = AudioManagerClient.getSoundSystem(AudioManagerClient.this.soundManager);
-                        if(AudioManagerClient.this.soundSystem == null) {
-                           GraviSuite.addLog("Audio unavailable.");
-                        }
-
-                        GraviSuite.addLog("Audio ready.");
-                     }
-                  } catch (InterruptedException var4) {
-                     ;
+      final Field loadedField = this.soundManagerLoaded;
+      final AudioManagerClient manager = this;
+      Thread thread = new Thread(new Runnable() {
+         public void run() {
+            try {
+               while(!Thread.currentThread().isInterrupted()) {
+                  if(!loadedField.getBoolean(currentSoundManager)) {
+                     Thread.sleep(100L);
+                     continue;
                   }
 
-                  AudioManagerClient.this.soundSystem = null;
+                  SoundSystem currentSoundSystem = AudioManagerClient.getSoundSystem(currentSoundManager);
+                  synchronized(manager) {
+                     if(manager.initThread != Thread.currentThread() || manager.soundManager != currentSoundManager) {
+                        return;
+                     }
+                     if(currentSoundSystem == null) {
+                        GraviSuite.addLog("Audio unavailable: SoundSystem was not found.");
+                     } else {
+                        manager.soundSystem = currentSoundSystem;
+                        GraviSuite.addLog("Audio ready.");
+                     }
+                  }
                   return;
                }
+            } catch (InterruptedException exception) {
+               Thread.currentThread().interrupt();
+            } catch (Exception exception) {
+               synchronized(manager) {
+                  if(manager.initThread == Thread.currentThread()) {
+                     GraviSuite.addLog("Audio initialization failed: " + exception.getMessage());
+                  }
+               }
+            } finally {
+               synchronized(manager) {
+                  if(manager.initThread == Thread.currentThread()) {
+                     manager.initThread = null;
+                  }
+               }
             }
-         }, "GraviSuite audio init thread");
-         this.initThread.setDaemon(true);
-         this.initThread.start();
+         }
+      }, "GraviSuite audio init thread");
+      thread.setDaemon(true);
+      synchronized(this) {
+         this.soundManager = currentSoundManager;
+         this.initThread = thread;
       }
+      thread.start();
    }
 
    private static SoundManager getSoundManager() {

@@ -12,6 +12,7 @@ import ic2.api.item.IElectricItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 
@@ -21,30 +22,36 @@ public class ClientTickHandler {
    public static boolean isFirstLoad = false;
 
    public static void onTickClient() {
-      if(mc.theWorld != null) {
+      if(mc != null && mc.theWorld != null && mc.thePlayer != null) {
          if(!isFirstLoad) {
-            isFirstLoad = true;
+            KeyBinding[] keyBindings = mc.gameSettings.keyBindings;
+            for(int i = 0; i < keyBindings.length; ++i) {
+               KeyBinding keyBinding = keyBindings[i];
+               if(keyBinding == null) {
+                  continue;
+               }
 
-            for(int i = 0; i < mc.gameSettings.keyBindings.length; ++i) {
-               if(mc.gameSettings.keyBindings[i].getKeyDescription() == "Boost Key") {
+               String description = keyBinding.getKeyDescription();
+               if(KeyboardClient.icBoostKeyID < 0 && "Boost Key".equals(description)) {
                   KeyboardClient.icBoostKeyID = i;
                   GraviSuite.addLog("Keyregistry: IC2 Boost key found");
                }
 
-               if(mc.gameSettings.keyBindings[i].getKeyDescription() == "ALT Key") {
+               if(KeyboardClient.icAltKeyID < 0 && "ALT Key".equals(description)) {
                   KeyboardClient.icAltKeyID = i;
                   GraviSuite.addLog("Keyregistry: IC2 ALT key found");
                }
 
-               if(mc.gameSettings.keyBindings[i].getKeyDescription() == "Mode Switch Key") {
+               if(KeyboardClient.icModeKeyID < 0 && "Mode Switch Key".equals(description)) {
                   KeyboardClient.icModeKeyID = i;
                   GraviSuite.addLog("Keyregistry: IC2 MODE SWITCH key found");
                }
             }
+
+            isFirstLoad = KeyboardClient.icBoostKeyID >= 0 && KeyboardClient.icAltKeyID >= 0 && KeyboardClient.icModeKeyID >= 0;
          }
 
-         EntityPlayer player = mc.thePlayer;
-         GraviSuite.keyboard.sendKeyUpdate(player);
+         GraviSuite.keyboard.sendKeyUpdate(mc.thePlayer);
       } else {
          ItemAdvancedJetPack.clearJetpackAudioSources();
          KeyboardClient.resetInputState();
@@ -82,8 +89,12 @@ public class ClientTickHandler {
    }
 
    public static void onTickRedner() {
+      if(mc == null) {
+         return;
+      }
+
       EntityPlayer player = mc.thePlayer;
-      if(GraviSuite.displayHud && mc.theWorld != null && mc.inGameHasFocus && !mc.gameSettings.showDebugInfo) {
+      if(player != null && GraviSuite.displayHud && mc.theWorld != null && mc.inGameHasFocus && !mc.gameSettings.showDebugInfo) {
          ItemStack itemstack = player.inventory.armorItemInSlot(2);
          int xPos = 0;
          int yPos = 0;

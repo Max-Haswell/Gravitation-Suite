@@ -26,9 +26,9 @@ public class KeyboardClient extends Keyboard {
    public static KeyBinding displayHUDKey = new KeyBinding("Gravi Display Hud", 35, "GraviSuite");
    private static int lastKeyState = 0;
    private static boolean lastKeyModeState = false;
-   public static int icBoostKeyID;
-   public static int icAltKeyID;
-   public static int icModeKeyID;
+   public static int icBoostKeyID = -1;
+   public static int icAltKeyID = -1;
+   public static int icModeKeyID = -1;
    public static float moveStrafe;
    public static float moveForward;
 
@@ -65,26 +65,35 @@ public class KeyboardClient extends Keyboard {
 
    }
 
+   private static boolean isKeyDown(int keyBindingID) {
+      if(mc == null || mc.gameSettings == null || keyBindingID < 0 || keyBindingID >= mc.gameSettings.keyBindings.length) {
+         return false;
+      }
+
+      KeyBinding keyBinding = mc.gameSettings.keyBindings[keyBindingID];
+      return keyBinding != null && keyBinding.getIsKeyPressed();
+   }
+
    public static boolean isBoostKeyDown(EntityPlayer player) {
-      return mc.gameSettings.keyBindings[icBoostKeyID].getIsKeyPressed();
+      return isKeyDown(icBoostKeyID);
    }
 
    public static boolean isAltKeyDown(EntityPlayer player) {
-      return mc.gameSettings.keyBindings[icAltKeyID].getIsKeyPressed();
+      return isKeyDown(icAltKeyID);
    }
 
    public static boolean isModeKeyPress(EntityPlayer player) {
-      if(mc.gameSettings.keyBindings[icModeKeyID].getIsKeyPressed()) {
+      boolean pressed = isKeyDown(icModeKeyID);
+      if(pressed) {
          if(!lastKeyModeState) {
             lastKeyModeState = true;
             sendModeKey(player);
          }
-
-         return true;
       } else {
          lastKeyModeState = false;
-         return false;
       }
+
+      return pressed;
    }
 
    public static boolean isJumpKeyDown(EntityPlayer player) {

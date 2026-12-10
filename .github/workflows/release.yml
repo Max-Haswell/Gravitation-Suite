@@ -2,6 +2,8 @@ name: Build stable release jars
 
 on:
   push:
+    branches:
+      - 'arena/a38378ac-gravitation-suite'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -34,11 +36,18 @@ jobs:
       - name: Verify stable version and build both jars
         env:
           GRAVISUITE_GITHUB_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
         run: |
           set -eu
           configured_version=$(sed -n 's/^ext.releaseVersion = "\([0-9.]*\)"$/\1/p' build.gradle)
-          if [ -z "$configured_version" ] || [ "$RELEASE_TAG" != "v$configured_version" ]; then
+          if [ -z "$configured_version" ]; then
+            echo "::error title=Release version missing::Unable to determine ext.releaseVersion from build.gradle"
+            exit 1
+          fi
+          if [ -z "$RELEASE_TAG" ]; then
+            RELEASE_TAG="v$configured_version"
+          fi
+          if [ "$RELEASE_TAG" != "v$configured_version" ]; then
             echo "::error title=Release tag mismatch::Expected v$configured_version but received $RELEASE_TAG"
             exit 1
           fi
@@ -67,6 +76,7 @@ jobs:
           fi
 
       - name: Generate release change table and upload jars
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}

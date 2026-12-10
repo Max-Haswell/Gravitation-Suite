@@ -1,6 +1,7 @@
 package gravisuite.client;
 
 import cpw.mods.fml.client.FMLClientHandler;
+import gravisuite.GraviSuite;
 import gravisuite.Helpers;
 import gravisuite.TileEntityRelocatorPortal;
 import java.awt.Color;
@@ -27,24 +28,28 @@ public class TileRelocatorPortalRenderer extends TileEntitySpecialRenderer {
    public int ticker;
 
    public static int getTextureSize(String s, int dv) {
-      if(textureSizeCache.get(Arrays.asList(new Serializable[]{s, Integer.valueOf(dv)})) != null) {
-         return ((Integer)textureSizeCache.get(Arrays.asList(new Serializable[]{s, Integer.valueOf(dv)}))).intValue();
-      } else {
-         try {
-            InputStream inputstream = Minecraft.getMinecraft().getResourceManager().getResource(new ResourceLocation("gravisuite", s)).getInputStream();
-            if(inputstream == null) {
-               throw new Exception("Image not found: " + s);
+      Object key = Arrays.asList(new Serializable[]{s, Integer.valueOf(dv)});
+      Integer cachedSize = (Integer)textureSizeCache.get(key);
+      if(cachedSize != null) {
+         return cachedSize.intValue();
+      }
+
+      int size = 16;
+      if(dv > 0) {
+         try (InputStream inputstream = Minecraft.getMinecraft().getResourceManager().getResource(new ResourceLocation("gravisuite", s)).getInputStream()) {
+            BufferedImage image = ImageIO.read(inputstream);
+            if(image != null && image.getWidth() / dv > 0) {
+               size = image.getWidth() / dv;
             } else {
-               BufferedImage bi = ImageIO.read(inputstream);
-               int size = bi.getWidth() / dv;
-               textureSizeCache.put(Arrays.asList(new Serializable[]{s, Integer.valueOf(dv)}), Integer.valueOf(size));
-               return size;
+               GraviSuite.addLog("Invalid texture dimensions for " + s + "; using fallback size.");
             }
-         } catch (Exception var5) {
-            var5.printStackTrace();
-            return 16;
+         } catch (Exception exception) {
+            GraviSuite.addLog("Unable to read texture size for " + s + ": " + exception.getMessage());
          }
       }
+
+      textureSizeCache.put(key, Integer.valueOf(size));
+      return size;
    }
 
    public void renderCore(TileEntity te, double x, double y, double z, float scale) {

@@ -185,42 +185,62 @@ public class Helpers
 
 	public static void teleportToDimension(Entity entity, int targetDimID, ItemRelocator.TeleportPoint tpPoint)
 	{
-		if (GraviSuite.isSimulating())
-		{
-			EntityPlayerMP player = (EntityPlayerMP) entity;
-			int currentDim = entity.worldObj.provider.dimensionId;
-			MinecraftServer minecraftserver = MinecraftServer.getServer();
-			WorldServer currentServer = minecraftserver.worldServerForDimension(currentDim);
-			WorldServer targetServer = minecraftserver.worldServerForDimension(targetDimID);
-			player.dimension = targetDimID;
-			player.playerNetServerHandler.sendPacket(new S07PacketRespawn(player.dimension, player.worldObj.difficultySetting, player.worldObj.getWorldInfo().getTerrainType(), player.theItemInWorldManager.getGameType()));
-			currentServer.removePlayerEntityDangerously(player);
-			player.isDead = false;
-			player.setLocationAndAngles(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
-			targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(tpPoint.x) >> 4, MathHelper.floor_double(tpPoint.z) >> 4);
-			targetServer.spawnEntityInWorld(player);
-			targetServer.updateEntityWithOptionalForce(player, false);
-			player.setWorld(targetServer);
-			if (currentServer != null)
-				currentServer.getPlayerManager().removePlayer(player);
+		if (entity == null || entity.worldObj == null || tpPoint == null || !(entity instanceof EntityPlayerMP) || !GraviSuite.isSimulating())
+			return;
 
-			targetServer.getPlayerManager().addPlayer(player);
-			targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(player.posX) >> 4, MathHelper.floor_double(player.posZ) >> 4);
-			player.playerNetServerHandler.setPlayerLocation(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
-			player.theItemInWorldManager.setWorld(targetServer);
-			player.mcServer.getConfigurationManager().updateTimeAndWeatherForPlayer(player, targetServer);
-			player.mcServer.getConfigurationManager().syncPlayerInventory(player);
-			FMLCommonHandler.instance().firePlayerChangedDimensionEvent(player, currentDim, targetDimID);
-			player.setLocationAndAngles(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
-			targetServer.updateEntityWithOptionalForce(player, true);
+		MinecraftServer minecraftserver = MinecraftServer.getServer();
+		if (minecraftserver == null)
+			return;
+
+		int currentDim = entity.worldObj.provider.dimensionId;
+		WorldServer currentServer = minecraftserver.worldServerForDimension(currentDim);
+		WorldServer targetServer = minecraftserver.worldServerForDimension(targetDimID);
+		if (currentServer == null || targetServer == null)
+		{
+			GraviSuite.addLog("Teleport cancelled: source or target dimension is unavailable.");
+			return;
 		}
 
+		EntityPlayerMP player = (EntityPlayerMP) entity;
+		player.dimension = targetDimID;
+		player.playerNetServerHandler.sendPacket(new S07PacketRespawn(player.dimension, player.worldObj.difficultySetting, player.worldObj.getWorldInfo().getTerrainType(), player.theItemInWorldManager.getGameType()));
+		currentServer.removePlayerEntityDangerously(player);
+		player.isDead = false;
+		player.setLocationAndAngles(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
+		targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(tpPoint.x) >> 4, MathHelper.floor_double(tpPoint.z) >> 4);
+		targetServer.spawnEntityInWorld(player);
+		targetServer.updateEntityWithOptionalForce(player, false);
+		player.setWorld(targetServer);
+		currentServer.getPlayerManager().removePlayer(player);
+
+		targetServer.getPlayerManager().addPlayer(player);
+		targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(player.posX) >> 4, MathHelper.floor_double(player.posZ) >> 4);
+		player.playerNetServerHandler.setPlayerLocation(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
+		player.theItemInWorldManager.setWorld(targetServer);
+		player.mcServer.getConfigurationManager().updateTimeAndWeatherForPlayer(player, targetServer);
+		player.mcServer.getConfigurationManager().syncPlayerInventory(player);
+		FMLCommonHandler.instance().firePlayerChangedDimensionEvent(player, currentDim, targetDimID);
+		player.setLocationAndAngles(tpPoint.x, tpPoint.y, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
+		targetServer.updateEntityWithOptionalForce(player, true);
 	}
 
 	public static Entity teleportToDimensionNew(Entity entity, ItemRelocator.TeleportPoint tpPoint)
 	{
-		if (GraviSuite.isSimulating())
+		if (entity != null && entity.worldObj != null && tpPoint != null && GraviSuite.isSimulating())
 		{
+			MinecraftServer minecraftserver = MinecraftServer.getServer();
+			if (minecraftserver == null)
+				return entity;
+
+			int currentDim = entity.worldObj.provider.dimensionId;
+			WorldServer currentServer = minecraftserver.worldServerForDimension(currentDim);
+			WorldServer targetServer = minecraftserver.worldServerForDimension(tpPoint.dimID);
+			if (currentServer == null || targetServer == null)
+			{
+				GraviSuite.addLog("Teleport cancelled: source or target dimension is unavailable.");
+				return entity;
+			}
+
 			Entity mount = entity.ridingEntity;
 			if (entity.ridingEntity != null)
 			{
@@ -228,12 +248,7 @@ public class Helpers
 				mount = teleportToDimensionNew(mount, tpPoint);
 			}
 
-			System.out.println("Teleport entity: " + entity.toString());
 			tpPoint.y += 0.5D;
-			int currentDim = entity.worldObj.provider.dimensionId;
-			MinecraftServer minecraftserver = MinecraftServer.getServer();
-			WorldServer currentServer = minecraftserver.worldServerForDimension(currentDim);
-			WorldServer targetServer = minecraftserver.worldServerForDimension(tpPoint.dimID);
 			currentServer.updateEntityWithOptionalForce(entity, false);
 			if (entity instanceof EntityPlayerMP)
 			{

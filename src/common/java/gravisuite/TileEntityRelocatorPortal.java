@@ -36,7 +36,11 @@ public class TileEntityRelocatorPortal extends TileEntity {
          super.worldObj.func_147479_m(super.xCoord, super.yCoord, super.zCoord);
          super.worldObj.removeTileEntity(super.xCoord, super.yCoord, super.zCoord);
          if(this.parentTeleportPoint != null) {
-            WorldServer targetServer = minecraftserver.worldServerForDimension(this.parentTeleportPoint.dimID);
+            WorldServer targetServer = minecraftserver == null ? null : minecraftserver.worldServerForDimension(this.parentTeleportPoint.dimID);
+            if(targetServer == null) {
+               GraviSuite.addLog("Unable to remove linked relocator portal: target dimension is unavailable.");
+               return;
+            }
             targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(this.parentTeleportPoint.x) >> 4, MathHelper.floor_double(this.parentTeleportPoint.z) >> 4);
             Block block = targetServer.getBlock(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
             if(block == null) {
@@ -56,7 +60,10 @@ public class TileEntityRelocatorPortal extends TileEntity {
    public void checkParentPortal() {
       if(this.parentTeleportPoint != null) {
          MinecraftServer minecraftserver = MinecraftServer.getServer();
-         WorldServer targetServer = minecraftserver.worldServerForDimension(this.parentTeleportPoint.dimID);
+         WorldServer targetServer = minecraftserver == null ? null : minecraftserver.worldServerForDimension(this.parentTeleportPoint.dimID);
+         if(targetServer == null) {
+            return;
+         }
          targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(this.parentTeleportPoint.x) >> 4, MathHelper.floor_double(this.parentTeleportPoint.z) >> 4);
          Block block = targetServer.getBlock(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
          if(block == null) {
@@ -119,9 +126,13 @@ public class TileEntityRelocatorPortal extends TileEntity {
    }
 
    public void TeleportEntity(Entity entity) {
-      if(this.parentTeleportPoint != null) {
+      if(entity != null && this.parentTeleportPoint != null) {
          MinecraftServer minecraftserver = MinecraftServer.getServer();
-         WorldServer targetServer = minecraftserver.worldServerForDimension(this.parentTeleportPoint.dimID);
+         WorldServer targetServer = minecraftserver == null ? null : minecraftserver.worldServerForDimension(this.parentTeleportPoint.dimID);
+         if(targetServer == null) {
+            GraviSuite.addLog("Teleport cancelled: target dimension is unavailable.");
+            return;
+         }
          targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(this.parentTeleportPoint.x) >> 4, MathHelper.floor_double(this.parentTeleportPoint.z) >> 4);
          TileEntity tileEntity = targetServer.getTileEntity(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
          if(tileEntity != null && tileEntity instanceof TileEntityRelocatorPortal) {
@@ -150,19 +161,26 @@ public class TileEntityRelocatorPortal extends TileEntity {
    }
 
    public void setParentPortal(ItemRelocator.TeleportPoint parentPoint) {
+      if(parentPoint == null) {
+         return;
+      }
+
       if(this.parentTeleportPoint != null) {
          MinecraftServer minecraftserver = MinecraftServer.getServer();
-         WorldServer targetServer = minecraftserver.worldServerForDimension(this.parentTeleportPoint.dimID);
-         targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(this.parentTeleportPoint.x) >> 4, MathHelper.floor_double(this.parentTeleportPoint.z) >> 4);
-         Block block = targetServer.getBlock(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
-         if(block == null) {
-            return;
-         }
-
-         if(block instanceof BlockRelocatorPortal) {
-            targetServer.setBlockToAir(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
-            targetServer.func_147479_m(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
-            targetServer.removeTileEntity(MathHelper.floor_double(this.parentTeleportPoint.x), MathHelper.floor_double(this.parentTeleportPoint.y), MathHelper.floor_double(this.parentTeleportPoint.z));
+         WorldServer previousServer = minecraftserver == null ? null : minecraftserver.worldServerForDimension(this.parentTeleportPoint.dimID);
+         if(previousServer == null) {
+            GraviSuite.addLog("Unable to remove previous relocator portal: target dimension is unavailable.");
+         } else {
+            int previousX = MathHelper.floor_double(this.parentTeleportPoint.x);
+            int previousY = MathHelper.floor_double(this.parentTeleportPoint.y);
+            int previousZ = MathHelper.floor_double(this.parentTeleportPoint.z);
+            previousServer.theChunkProviderServer.loadChunk(previousX >> 4, previousZ >> 4);
+            Block previousBlock = previousServer.getBlock(previousX, previousY, previousZ);
+            if(previousBlock instanceof BlockRelocatorPortal) {
+               previousServer.setBlockToAir(previousX, previousY, previousZ);
+               previousServer.func_147479_m(previousX, previousY, previousZ);
+               previousServer.removeTileEntity(previousX, previousY, previousZ);
+            }
          }
       }
 

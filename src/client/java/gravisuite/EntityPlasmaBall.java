@@ -196,11 +196,17 @@ public class EntityPlasmaBall extends EntityThrowable {
 
          if(GraviSuite.isSimulating()) {
             try {
+               MinecraftServer minecraftserver = MinecraftServer.getServer();
+               WorldServer targetServer = minecraftserver == null || this.targetTpPoint == null ? null : minecraftserver.worldServerForDimension(this.targetTpPoint.dimID);
+               if(targetServer == null) {
+                  GraviSuite.addLog("Unable to create relocator portal: target dimension is unavailable.");
+                  this.setDead();
+                  return;
+               }
+
                super.worldObj.setBlockToAir(curPosX, curPosY, curPosZ);
                super.worldObj.setBlock(curPosX, curPosY, curPosZ, GraviSuite.blockRelocatorPortal);
                super.worldObj.markBlockForUpdate(curPosX, curPosY, curPosZ);
-               MinecraftServer minecraftserver = MinecraftServer.getServer();
-               WorldServer targetServer = minecraftserver.worldServerForDimension(this.targetTpPoint.dimID);
                targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(this.targetTpPoint.x) >> 4, MathHelper.floor_double(this.targetTpPoint.z) >> 4);
                Block block = targetServer.getBlock(MathHelper.floor_double(this.targetTpPoint.x), MathHelper.floor_double(this.targetTpPoint.y), MathHelper.floor_double(this.targetTpPoint.z));
                if(!(block instanceof BlockRelocatorPortal)) {
@@ -219,11 +225,11 @@ public class EntityPlasmaBall extends EntityThrowable {
                }
 
                TileEntity currentTileEntity = super.worldObj.getTileEntity(curPosX, curPosY, curPosZ);
-               if(tileEntity instanceof TileEntityRelocatorPortal) {
+               if(currentTileEntity instanceof TileEntityRelocatorPortal) {
                   ((TileEntityRelocatorPortal)currentTileEntity).setParentPortal(this.targetTpPoint);
                }
             } catch (Exception var10) {
-               ;
+               GraviSuite.addLog("Unable to link relocator portals: " + var10);
             }
          }
       }

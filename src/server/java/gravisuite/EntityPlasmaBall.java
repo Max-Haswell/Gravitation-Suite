@@ -260,11 +260,18 @@ public class EntityPlasmaBall extends EntityThrowable
 					}
 					// TODO gamerforEA code end
 
+					MinecraftServer minecraftserver = MinecraftServer.getServer();
+					WorldServer targetServer = minecraftserver == null || this.targetTpPoint == null ? null : minecraftserver.worldServerForDimension(this.targetTpPoint.dimID);
+					if (targetServer == null)
+					{
+						GraviSuite.addLog("Unable to create relocator portal: target dimension is unavailable.");
+						this.setDead();
+						return;
+					}
+
 					this.worldObj.setBlockToAir(curPosX, curPosY, curPosZ);
 					this.worldObj.setBlock(curPosX, curPosY, curPosZ, GraviSuite.blockRelocatorPortal);
 					this.worldObj.markBlockForUpdate(curPosX, curPosY, curPosZ);
-					MinecraftServer minecraftserver = MinecraftServer.getServer();
-					WorldServer targetServer = minecraftserver.worldServerForDimension(this.targetTpPoint.dimID);
 					targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(this.targetTpPoint.x) >> 4, MathHelper.floor_double(this.targetTpPoint.z) >> 4);
 
 					// TODO gamerforEA code start
@@ -293,13 +300,14 @@ public class EntityPlasmaBall extends EntityThrowable
 						((TileEntityRelocatorPortal) tileEntity).setParentPortal(tmpPoint);
 					}
 
-					TileEntity currentTileEntity = this.worldObj.getTileEntity(curPosX, curPosY, curPosZ);
-					if (tileEntity instanceof TileEntityRelocatorPortal)
-						((TileEntityRelocatorPortal) currentTileEntity).setParentPortal(this.targetTpPoint);
-				}
-				catch (Exception ignore)
-				{
-				}
+						TileEntity currentTileEntity = this.worldObj.getTileEntity(curPosX, curPosY, curPosZ);
+						if (currentTileEntity instanceof TileEntityRelocatorPortal)
+							((TileEntityRelocatorPortal) currentTileEntity).setParentPortal(this.targetTpPoint);
+					}
+					catch (Exception exception)
+					{
+						GraviSuite.addLog("Unable to link relocator portals: " + exception);
+					}
 		}
 
 		if (!this.worldObj.isRemote)
