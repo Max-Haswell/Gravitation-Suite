@@ -8,6 +8,7 @@ import cpw.mods.fml.common.Mod.Instance;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStartedEvent;
 import cpw.mods.fml.common.network.NetworkCheckHandler;
 import cpw.mods.fml.common.network.NetworkRegistry;
 import cpw.mods.fml.common.registry.EntityRegistry;
@@ -198,6 +199,10 @@ public class GraviSuite {
       System.out.println("[GraviSuite] " + logString);
    }
 
+   public static void addWarning(String warningMessage) {
+      FMLCommonHandler.instance().getLogger().warn(warningMessage);
+   }
+
    public static void registerEntity(Class entityClass, String name) {
       int entityID = EntityRegistry.findGlobalUniqueEntityId();
       EntityRegistry.registerModEntity(entityClass, name, entityID, instance, 64, 1, true);
@@ -239,13 +244,6 @@ public class GraviSuite {
          throw new RuntimeException(var7);
       } finally {
          config.save();
-      }
-
-      if(!disableUpdateCheck) {
-         Mod modInfo = GraviSuite.class.getAnnotation(Mod.class);
-         if(modInfo != null) {
-            UpdateChecker.checkForUpdates(modInfo.version());
-         }
       }
 
       if(side == Side.CLIENT) {
@@ -300,6 +298,13 @@ public class GraviSuite {
    @EventHandler
    public void load(FMLInitializationEvent event) {
       tickHandler = new TickHandler();
+   }
+
+   @EventHandler
+   public void serverStarted(FMLServerStartedEvent event) {
+      if(FMLCommonHandler.instance().getSide() == Side.SERVER) {
+         UpdateChecker.checkForInstalledVersion();
+      }
    }
 
    @EventHandler

@@ -1,5 +1,6 @@
 package gravisuite;
 
+import cpw.mods.fml.common.Mod;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,6 +20,17 @@ public final class UpdateChecker {
    private static final Pattern VERSION_PATTERN = Pattern.compile("(?:^|[-])v?(\\d+)\\.(\\d+)\\.(\\d+)$");
 
    private UpdateChecker() {
+   }
+
+   public static void checkForInstalledVersion() {
+      if(GraviSuite.disableUpdateCheck) {
+         return;
+      }
+
+      Mod modInfo = GraviSuite.class.getAnnotation(Mod.class);
+      if(modInfo != null) {
+         checkForUpdates(modInfo.version());
+      }
    }
 
    public static void checkForUpdates(final String currentVersion) {
@@ -53,7 +65,7 @@ public final class UpdateChecker {
 
                int comparison = compareVersions(latest, installed);
                if(comparison > 0) {
-                  GraviSuite.addLog("Update available: " + latestTag + " (installed: " + currentVersion + "). See " + RELEASES_PAGE);
+                  GraviSuite.addWarning("Доступна новая версия Gravitation Suite: " + formatVersion(latest) + " (у вас " + formatVersion(installed) + "). Скачать: " + RELEASES_PAGE);
                } else if(comparison == 0) {
                   GraviSuite.addLog("You are using the latest release (" + latestTag + ").");
                } else {
@@ -109,6 +121,10 @@ public final class UpdateChecker {
       } catch (NumberFormatException exception) {
          return null;
       }
+   }
+
+   private static String formatVersion(int[] version) {
+      return "v" + version[0] + "." + version[1] + "." + version[2];
    }
 
    private static int compareVersions(int[] left, int[] right) {

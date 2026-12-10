@@ -6,6 +6,7 @@ import gravisuite.ItemAdvancedJetPack;
 import gravisuite.ItemAdvancedLappack;
 import gravisuite.ItemGraviChestPlate;
 import gravisuite.ItemUltimateLappack;
+import gravisuite.UpdateChecker;
 import gravisuite.keyboard.KeyboardClient;
 import gravisuite.network.PacketKeyPress;
 import ic2.api.item.IElectricItem;
@@ -20,6 +21,7 @@ public class ClientTickHandler {
    private boolean keyDown;
    public static Minecraft mc = FMLClientHandler.instance().getClient();
    public static boolean isFirstLoad = false;
+   private static boolean updateCheckStarted = false;
 
    public static void onTickClient() {
       if(mc != null && mc.theWorld != null && mc.thePlayer != null) {
@@ -52,6 +54,10 @@ public class ClientTickHandler {
          }
 
          GraviSuite.keyboard.sendKeyUpdate(mc.thePlayer);
+         if(!updateCheckStarted) {
+            updateCheckStarted = true;
+            UpdateChecker.checkForInstalledVersion();
+         }
       } else {
          ItemAdvancedJetPack.clearJetpackAudioSources();
          KeyboardClient.resetInputState();
