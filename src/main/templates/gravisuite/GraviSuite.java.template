@@ -200,7 +200,7 @@ public class GraviSuite {
    }
 
    public static void addWarning(String warningMessage) {
-      FMLCommonHandler.instance().getLogger().warn(warningMessage);
+      FMLCommonHandler.instance().getFMLLogger().warn(warningMessage);
    }
 
    public static void registerEntity(Class entityClass, String name) {
