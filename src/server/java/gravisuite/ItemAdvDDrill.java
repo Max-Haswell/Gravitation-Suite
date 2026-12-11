@@ -29,7 +29,9 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.World;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.world.BlockEvent;
 
 import java.util.HashSet;
 import java.util.List;
@@ -224,9 +226,18 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem
 												}
 												// TODO gamerforEA code end
 
+												BlockEvent.BreakEvent breakEvent = null;
+												if (player instanceof EntityPlayerMP && (xPos != x || yPos != y || zPos != z))
+												{
+													EntityPlayerMP playerMP = (EntityPlayerMP) player;
+													breakEvent = ForgeHooks.onBlockBreakEvent(world, playerMP.theItemInWorldManager.getGameType(), playerMP, xPos, yPos, zPos);
+													if (breakEvent.isCanceled())
+														continue;
+												}
 												if (!player.capabilities.isCreativeMode)
 												{
 													int localMeta = world.getBlockMetadata(xPos, yPos, zPos);
+													int exp = breakEvent == null ? localBlock.getExpDrop(world, localMeta, fortune) : breakEvent.getExpToDrop();
 
 													/* TODO gamerforEA code replace, old code:
 													if (localBlock.removedByPlayer(world, player, xPos, yPos, zPos))
@@ -243,7 +254,7 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem
 														this.onBlockDestroyed(stack, world, localBlock, xPos, yPos, zPos, player);
 
 													if (!silktouch)
-														localBlock.dropXpOnBlockBreak(world, xPos, yPos, zPos, localBlock.getExpDrop(world, localMeta, fortune));
+														localBlock.dropXpOnBlockBreak(world, xPos, yPos, zPos, exp);
 
 													localBlock.onBlockHarvested(world, xPos, yPos, zPos, localMeta, player);
 													if (localBlock.removedByPlayer(world, player, xPos, yPos, zPos, true))

@@ -236,9 +236,9 @@ public class ItemRelocator extends ItemTool implements IElectricItem
 						if (world != null)
 						{
 							EntityPlayer fakePlayer = FastUtils.getFake(world, player.getGameProfile());
-							int x = (int) newPoint.x;
-							int y = (int) newPoint.y;
-							int z = (int) newPoint.z;
+							int x = MathHelper.floor_double(newPoint.x);
+							int y = MathHelper.floor_double(newPoint.y);
+							int z = MathHelper.floor_double(newPoint.z);
 							if (EventUtils.cantBreak(fakePlayer, x, y, z))
 								return;
 						}

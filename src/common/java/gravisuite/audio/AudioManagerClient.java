@@ -175,7 +175,6 @@ public class AudioManagerClient extends AudioManager {
             field.setAccessible(true);
 
             try {
-               System.out.println("Found soundhandler");
                return (SoundManager)field.get(handler);
             } catch (Exception var6) {
                throw new RuntimeException(var6);
@@ -192,7 +191,6 @@ public class AudioManagerClient extends AudioManager {
             field.setAccessible(true);
 
             try {
-               System.out.println("Found soundsystem");
                return (SoundSystem)field.get(soundManager);
             } catch (Exception var6) {
                throw new RuntimeException(var6);
@@ -299,7 +297,6 @@ public class AudioManagerClient extends AudioManager {
    public void playOnce(Object obj, PositionSpec positionSpec, String soundFile, boolean priorized, float volume) {
       if(this.enabled) {
          if(this.valid()) {
-            System.out.println("Play once sound");
             AudioPosition position = AudioPosition.getFrom(obj, positionSpec);
             if(position != null) {
                URL url = AudioSource.class.getClassLoader().getResource("assets/gravisuite/sounds/" + soundFile);

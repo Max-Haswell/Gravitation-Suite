@@ -35,6 +35,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.stats.StatList;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 import net.minecraftforge.common.IShearable;
 import net.minecraftforge.common.MinecraftForge;
@@ -119,16 +120,20 @@ public class ItemAdvChainsaw extends ItemTool implements IElectricItem {
          ItemStack itemstack = player.inventory.getStackInSlot(player.inventory.currentItem);
          if(itemstack != null && itemstack.getItem() == this && entity instanceof IShearable && readToolMode(itemstack).intValue() == 0) {
             IShearable target = (IShearable)entity;
-            if(target.isShearable(itemstack, entity.worldObj, (int)entity.posX, (int)entity.posY, (int)entity.posZ) && ElectricItem.manager.use(itemstack, (double)this.energyPerOperation, player)) {
-               ArrayList drops = target.onSheared(itemstack, entity.worldObj, (int)entity.posX, (int)entity.posY, (int)entity.posZ, EnchantmentHelper.getEnchantmentLevel(Enchantment.fortune.effectId, itemstack));
+            if(target.isShearable(itemstack, entity.worldObj, MathHelper.floor_double(entity.posX), MathHelper.floor_double(entity.posY), MathHelper.floor_double(entity.posZ)) && ElectricItem.manager.use(itemstack, (double)this.energyPerOperation, player)) {
+               ArrayList drops = target.onSheared(itemstack, entity.worldObj, MathHelper.floor_double(entity.posX), MathHelper.floor_double(entity.posY), MathHelper.floor_double(entity.posZ), EnchantmentHelper.getEnchantmentLevel(Enchantment.fortune.effectId, itemstack));
 
-               for(int i = 0; i < drops.size(); ++i) {
-                  ItemStack stack = (ItemStack)drops.get(i);
-                  EntityItem ent = entity.entityDropItem(stack, 1.0F);
-                  ent.motionY += (double)(Item.itemRand.nextFloat() * 0.05F);
-                  ent.motionX += (double)((Item.itemRand.nextFloat() - Item.itemRand.nextFloat()) * 0.1F);
-                  ent.motionZ += (double)((Item.itemRand.nextFloat() - Item.itemRand.nextFloat()) * 0.1F);
+               if(drops != null) {
+                  for(int i = 0; i < drops.size(); ++i) {
+                     ItemStack stack = (ItemStack)drops.get(i);
+                     EntityItem ent = entity.entityDropItem(stack, 1.0F);
+                     ent.motionY += (double)(Item.itemRand.nextFloat() * 0.05F);
+                     ent.motionX += (double)((Item.itemRand.nextFloat() - Item.itemRand.nextFloat()) * 0.1F);
+                     ent.motionZ += (double)((Item.itemRand.nextFloat() - Item.itemRand.nextFloat()) * 0.1F);
+                  }
                }
+
+               event.setCanceled(true);
             }
          }
       }
@@ -144,18 +149,20 @@ public class ItemAdvChainsaw extends ItemTool implements IElectricItem {
          Block block = player.worldObj.getBlock(x, y, z);
          if(block instanceof IShearable) {
             IShearable target = (IShearable)block;
-            if(target.isShearable(itemstack, player.worldObj, x, y, z) && ElectricItem.manager.use(itemstack, (double)this.energyPerOperation, player)) {
+            if(target.isShearable(itemstack, player.worldObj, x, y, z) && ElectricItem.manager.canUse(itemstack, (double)this.energyPerOperation)) {
                ArrayList drops = target.onSheared(itemstack, player.worldObj, x, y, z, EnchantmentHelper.getEnchantmentLevel(Enchantment.fortune.effectId, itemstack));
 
-               for(int i = 0; i < drops.size(); ++i) {
-                  ItemStack stack = (ItemStack)drops.get(i);
-                  float f = 0.7F;
-                  double d = (double)(Item.itemRand.nextFloat() * f) + (double)(1.0F - f) * 0.5D;
-                  double d1 = (double)(Item.itemRand.nextFloat() * f) + (double)(1.0F - f) * 0.5D;
-                  double d2 = (double)(Item.itemRand.nextFloat() * f) + (double)(1.0F - f) * 0.5D;
-                  EntityItem entityitem = new EntityItem(player.worldObj, (double)x + d, (double)y + d1, (double)z + d2, stack);
-                  entityitem.delayBeforeCanPickup = 10;
-                  player.worldObj.spawnEntityInWorld(entityitem);
+               if(drops != null) {
+                  for(int i = 0; i < drops.size(); ++i) {
+                     ItemStack stack = (ItemStack)drops.get(i);
+                     float f = 0.7F;
+                     double d = (double)(Item.itemRand.nextFloat() * f) + (double)(1.0F - f) * 0.5D;
+                     double d1 = (double)(Item.itemRand.nextFloat() * f) + (double)(1.0F - f) * 0.5D;
+                     double d2 = (double)(Item.itemRand.nextFloat() * f) + (double)(1.0F - f) * 0.5D;
+                     EntityItem entityitem = new EntityItem(player.worldObj, (double)x + d, (double)y + d1, (double)z + d2, stack);
+                     entityitem.delayBeforeCanPickup = 10;
+                     player.worldObj.spawnEntityInWorld(entityitem);
+                  }
                }
 
                player.addStat(StatList.mineBlockStatArray[Block.getIdFromBlock(block)], 1);

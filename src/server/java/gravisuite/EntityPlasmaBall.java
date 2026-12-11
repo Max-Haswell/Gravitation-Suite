@@ -271,6 +271,18 @@ public class EntityPlasmaBall extends EntityThrowable
 
 					targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(this.targetTpPoint.x) >> 4, MathHelper.floor_double(this.targetTpPoint.z) >> 4);
 
+					Block sourceBlock = this.worldObj.getBlock(curPosX, curPosY, curPosZ);
+					int targetX = MathHelper.floor_double(this.targetTpPoint.x);
+					int targetY = MathHelper.floor_double(this.targetTpPoint.y);
+					int targetZ = MathHelper.floor_double(this.targetTpPoint.z);
+					Block targetBlock = targetServer.getBlock(targetX, targetY, targetZ);
+					if (!sourceBlock.isAir(this.worldObj, curPosX, curPosY, curPosZ) || (!(targetBlock instanceof BlockRelocatorPortal) && !targetBlock.isAir(targetServer, targetX, targetY, targetZ)))
+					{
+						GraviSuite.addLog("Unable to create relocator portal: source or target position is obstructed.");
+						this.setDead();
+						return;
+					}
+
 					// TODO gamerforEA code start
 					if (EventUtils.cantBreak(FastUtils.getFake(targetServer, this.fake.getPlayer()), MathHelper.floor_double(this.targetTpPoint.x), MathHelper.floor_double(this.targetTpPoint.y), MathHelper.floor_double(this.targetTpPoint.z)))
 					{

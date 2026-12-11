@@ -194,12 +194,9 @@ public class TileEntityRelocatorPortal extends TileEntity {
 
    public void readFromNBT(NBTTagCompound nbttagcompound) {
       super.readFromNBT(nbttagcompound);
-      Boolean haveParent = Boolean.valueOf(nbttagcompound.getBoolean("parentPortal"));
-      if(haveParent.booleanValue()) {
-         if(this.parentTeleportPoint == null) {
-            this.parentTeleportPoint = new ItemRelocator.TeleportPoint();
-         }
-
+      this.parentTeleportPoint = null;
+      if(nbttagcompound.getBoolean("parentPortal")) {
+         this.parentTeleportPoint = new ItemRelocator.TeleportPoint();
          this.parentTeleportPoint.dimID = nbttagcompound.getInteger("parentDimId");
          this.parentTeleportPoint.x = nbttagcompound.getDouble("parentPosX");
          this.parentTeleportPoint.y = nbttagcompound.getDouble("parentPosY");
@@ -209,21 +206,19 @@ public class TileEntityRelocatorPortal extends TileEntity {
       }
 
       this.timerTicks = nbttagcompound.getInteger("timerTicks");
+      this.entityList.clear();
       NBTTagList list = nbttagcompound.getTagList("entityList", 10);
-      List<TileEntityRelocatorPortal.EntityInfo> tpList = Lists.newArrayList();
 
       for(int i = 0; i < list.tagCount(); ++i) {
          TileEntityRelocatorPortal.EntityInfo newPoint = new TileEntityRelocatorPortal.EntityInfo();
          NBTTagCompound loadedPoint = list.getCompoundTagAt(i);
          newPoint.entityID = loadedPoint.getString("entityID");
          newPoint.yaw = loadedPoint.getDouble("entityYaw");
-         newPoint.portalCooldown = loadedPoint.getInteger("entityCoolDown");
-         tpList.add(newPoint);
-      }
-
-      if(tpList.size() > 0) {
-         this.entityList.clear();
-         this.entityList.addAll(tpList);
+         int cooldown = loadedPoint.hasKey("entityCoolDown", 6)
+            ? (int)loadedPoint.getDouble("entityCoolDown")
+            : loadedPoint.getInteger("entityCoolDown");
+         newPoint.portalCooldown = Math.max(0, Math.min(this.maxCoolDownTime, cooldown));
+         this.entityList.add(newPoint);
       }
 
    }
@@ -250,7 +245,7 @@ public class TileEntityRelocatorPortal extends TileEntity {
          NBTTagCompound nbt = new NBTTagCompound();
          nbt.setString("entityID", point.entityID);
          nbt.setDouble("entityYaw", point.yaw);
-         nbt.setDouble("entityCoolDown", (double)point.portalCooldown);
+         nbt.setInteger("entityCoolDown", point.portalCooldown);
          nbtList.appendTag(nbt);
       }
 

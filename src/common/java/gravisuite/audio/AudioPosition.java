@@ -17,7 +17,25 @@ public class AudioPosition {
          return (AudioPosition)obj;
       } else if(obj instanceof Entity) {
          Entity e = (Entity)obj;
-         return new AudioPosition(e.worldObj, (float)e.posX, (float)e.posY, (float)e.posZ);
+         // Entity coordinates start at the feet; position each audio spec relative to the body.
+         float x = (float)e.posX;
+         float y = (float)e.posY + e.height * 0.5F;
+         float z = (float)e.posZ;
+         if(positionSpec == PositionSpec.Hand || positionSpec == PositionSpec.Backpack) {
+            double yaw = Math.toRadians(e.rotationYaw);
+            double sinYaw = Math.sin(yaw);
+            double cosYaw = Math.cos(yaw);
+            if(positionSpec == PositionSpec.Hand) {
+               x += (float)(-sinYaw * 0.3D + cosYaw * 0.2D);
+               y = (float)e.posY + e.height * 0.72F;
+               z += (float)(cosYaw * 0.3D + sinYaw * 0.2D);
+            } else {
+               x += (float)(sinYaw * 0.25D);
+               y = (float)e.posY + e.height * 0.75F;
+               z -= (float)(cosYaw * 0.25D);
+            }
+         }
+         return new AudioPosition(e.worldObj, x, y, z);
       } else if(obj instanceof TileEntity) {
          TileEntity te = (TileEntity)obj;
          return new AudioPosition(te.getWorldObj(), (float)te.xCoord + 0.5F, (float)te.yCoord + 0.5F, (float)te.zCoord + 0.5F);

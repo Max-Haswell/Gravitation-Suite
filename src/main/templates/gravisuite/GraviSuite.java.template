@@ -96,11 +96,11 @@ public class GraviSuite {
       }
 
       String normalized = version.trim().toLowerCase(Locale.ROOT);
-      if (normalized.startsWith("v")) {
-         normalized = normalized.substring(1);
-      }
       if (normalized.startsWith("1.7.10-")) {
          normalized = normalized.substring("1.7.10-".length());
+      }
+      if (normalized.startsWith("v")) {
+         normalized = normalized.substring(1);
       }
       return normalized;
    }

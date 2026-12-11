@@ -202,7 +202,6 @@ public class ItemGraviChestPlate extends ItemArmor implements IElectricItem, IMe
    public static void setCharge(ItemStack itemstack, int newCharge) {
       NBTTagCompound nbttagcompound = GraviSuite.getOrCreateNbtData(itemstack);
       nbttagcompound.setInteger("charge", newCharge);
-      System.out.println(newCharge);
    }
 
    public int getEnergyPerDamage() {

@@ -35,6 +35,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.event.entity.player.UseHoeEvent;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.*;
 
@@ -232,8 +233,11 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 				Method method = barrel.getClass().getMethod("useTreetapOn", EntityPlayer.class, Integer.TYPE);
 				return (Boolean) method.invoke(barrel, player, side);
 			}
-			catch (Throwable throwable)
+			catch (Exception exception)
 			{
+				Throwable cause = exception instanceof InvocationTargetException ? exception.getCause() : exception;
+				GraviSuite.addLog("GraviTool IC2 barrel treetap call failed: " + cause);
+				return false;
 			}
 
 		if (Helpers.equals(block, IC2Items.getItem("rubberWood")))

@@ -4,6 +4,7 @@ import gravisuite.GraviSuite;
 import gravisuite.ItemRelocator;
 import gravisuite.network.IPacket;
 import gravisuite.network.PacketHandler;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -25,10 +26,28 @@ public class PacketManagePoints extends IPacket {
    public static final byte TELEPORT_ACTION = 2;
    public static final byte SELECT_DEFAULT = 3;
    public static final int MAX_POINT_NAME_LENGTH = 20;
+   static final int MAX_POINT_NAME_BYTE_LENGTH = MAX_POINT_NAME_LENGTH * 3;
 
    public void readData(DataInputStream data) throws IOException {
       this.action = data.readByte();
-      this.pointName = data.readUTF();
+      if(this.action < REMOVE_ACTION || this.action > SELECT_DEFAULT) {
+         throw new IOException("Invalid relocator point action");
+      }
+
+      int encodedLength = data.readUnsignedShort();
+      if(encodedLength > MAX_POINT_NAME_BYTE_LENGTH) {
+         throw new IOException("Relocator point name is too long");
+      }
+
+      byte[] encodedName = new byte[encodedLength + 2];
+      encodedName[0] = (byte)(encodedLength >>> 8);
+      encodedName[1] = (byte)encodedLength;
+      data.readFully(encodedName, 2, encodedLength);
+      DataInputStream nameData = new DataInputStream(new ByteArrayInputStream(encodedName));
+      this.pointName = nameData.readUTF();
+      if(this.pointName.length() > MAX_POINT_NAME_LENGTH) {
+         throw new IOException("Relocator point name is too long");
+      }
    }
 
    public void writeData(DataOutputStream data) throws IOException {

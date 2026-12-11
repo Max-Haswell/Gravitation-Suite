@@ -3,6 +3,7 @@ package gravisuite.keyboard;
 import gravisuite.GraviSuite;
 import gravisuite.ItemAdvancedJetPack;
 import gravisuite.ItemGraviChestPlate;
+import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.entity.player.EntityPlayer;
@@ -16,7 +17,7 @@ public class Keyboard {
    private static final int JUMP_KEY = 16;
    private static final int SNEAK_KEY = 32;
    private static final int KNOWN_KEY_MASK = BOOST_KEY | ALT_KEY | MODE_KEY | FORWARD_KEY | JUMP_KEY | SNEAK_KEY;
-   private static final Map<EntityPlayer, Integer> keyStates = new WeakHashMap<EntityPlayer, Integer>();
+   private static final Map<EntityPlayer, Integer> keyStates = Collections.synchronizedMap(new WeakHashMap<EntityPlayer, Integer>());
 
    private static int getKeyState(EntityPlayer player) {
       Integer state = keyStates.get(player);

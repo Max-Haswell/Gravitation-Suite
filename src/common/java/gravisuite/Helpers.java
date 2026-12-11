@@ -315,7 +315,6 @@ public class Helpers
 				if (entity instanceof EntityPlayerMP)
 					targetServer.updateEntityWithOptionalForce(entity, true);
 
-				System.out.println("Mount entity");
 				entity.mountEntity(mount);
 				targetServer.updateEntities();
 				ItemRelocator.TeleportPoint mountedPoint = new ItemRelocator.TeleportPoint();

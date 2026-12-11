@@ -53,6 +53,9 @@ public class ClientProxy extends ServerProxy {
 
    @Override
    public void updateJetpackAudio(EntityPlayer player, boolean jetpackActive) {
+      if(GraviSuite.isSimulating()) {
+         return;
+      }
       if(!jetpackActive) {
          this.stopJetpackAudio(player);
          return;
@@ -73,6 +76,9 @@ public class ClientProxy extends ServerProxy {
 
    @Override
    public void stopJetpackAudio(EntityPlayer player) {
+      if(GraviSuite.isSimulating()) {
+         return;
+      }
       if(player != null) {
          AudioSource audioSource = JETPACK_AUDIO_SOURCES.remove(player);
          if(audioSource != null) {
@@ -83,6 +89,9 @@ public class ClientProxy extends ServerProxy {
 
    @Override
    public void clearJetpackAudioSources() {
+      if(GraviSuite.isSimulating()) {
+         return;
+      }
       for(AudioSource audioSource : JETPACK_AUDIO_SOURCES.values()) {
          if(audioSource != null) {
             audioSource.remove();

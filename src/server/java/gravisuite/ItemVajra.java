@@ -10,10 +10,9 @@ import ic2.api.item.IElectricItem;
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.enchantment.Enchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.EnumRarity;
 import net.minecraft.item.Item;
@@ -23,7 +22,10 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
+import net.minecraftforge.common.ForgeHooks;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.world.BlockEvent;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -115,10 +117,26 @@ public class ItemVajra extends ItemTool implements IElectricItem
 							return false;
 						if (EventUtils.cantBreak(player, x, y, z))
 							return false;
+						if (!player.canPlayerEdit(x, y, z, side, itemstack))
+							return false;
 						// TODO gamerforEA code end
 
+						boolean silkHarvest = block.canSilkHarvest(world, player, x, y, z, meta);
+						BlockEvent.BreakEvent breakEvent;
+						if (player instanceof EntityPlayerMP)
+						{
+							EntityPlayerMP playerMP = (EntityPlayerMP) player;
+							breakEvent = ForgeHooks.onBlockBreakEvent(world, playerMP.theItemInWorldManager.getGameType(), playerMP, x, y, z);
+						}
+						else
+						{
+							breakEvent = new BlockEvent.BreakEvent(x, y, z, world, block, meta, player);
+							MinecraftForge.EVENT_BUS.post(breakEvent);
+						}
+						if (breakEvent.isCanceled())
+							return false;
 						boolean dropFlag = false;
-						if (block.canSilkHarvest(world, player, x, y, z, meta))
+						if (silkHarvest)
 						{
 							block.onBlockHarvested(world, x, y, z, meta, player);
 							if (block.removedByPlayer(world, player, x, y, z, true))
@@ -141,22 +159,15 @@ public class ItemVajra extends ItemTool implements IElectricItem
 						}
 						else
 						{
-							int count = block.quantityDropped(meta, EnchantmentHelper.getEnchantmentLevel(Enchantment.fortune.effectId, itemstack), world.rand);
-							if (count > 0)
-							{
-								int exp = block.getExpDrop(world, meta, EnchantmentHelper.getEnchantmentLevel(Enchantment.fortune.effectId, itemstack));
-								float blockHardness = block.getBlockHardness(world, x, y, z);
+							int exp = breakEvent.getExpToDrop();
 
-								block.onBlockHarvested(world, x, y, z, meta, player);
-								if (block.removedByPlayer(world, player, x, y, z, true))
-								{
-									block.onBlockDestroyedByPlayer(world, x, y, z, meta);
-									block.dropXpOnBlockBreak(world, x, y, z, exp);
-									block.harvestBlock(world, player, x, y, z, meta);
-									if (blockHardness > 0.0F)
-										this.onBlockDestroyed(itemstack, world, block, x, y, z, player);
-									dropFlag = true;
-								}
+							block.onBlockHarvested(world, x, y, z, meta, player);
+							if (block.removedByPlayer(world, player, x, y, z, true))
+							{
+								block.onBlockDestroyedByPlayer(world, x, y, z, meta);
+								block.dropXpOnBlockBreak(world, x, y, z, exp);
+								block.harvestBlock(world, player, x, y, z, meta);
+								dropFlag = true;
 							}
 						}
 

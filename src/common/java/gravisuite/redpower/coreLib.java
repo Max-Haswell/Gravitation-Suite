@@ -12,12 +12,10 @@ import net.minecraft.world.World;
 public class coreLib {
    public static Object getTileEntity(IBlockAccess var0, int var1, int var2, int var3, Class var4) {
       TileEntity var5 = var0.getTileEntity(var1, var2, var3);
-      System.out.println("getTile_1");
       return !var4.isInstance(var5)?null:var5;
    }
 
    public static Object getTileEntity(IBlockAccess var0, WorldCoord var1, Class var2) {
-      System.out.println("getTile_2");
       TileEntity var3 = var0.getTileEntity(var1.x, var1.y, var1.z);
       return !var2.isInstance(var3)?null:var3;
    }

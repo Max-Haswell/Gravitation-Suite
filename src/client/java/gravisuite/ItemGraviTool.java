@@ -18,6 +18,7 @@ import ic2.api.item.IC2Items;
 import ic2.api.item.IElectricItem;
 import ic2.api.tile.IWrenchable;
 import ic2.core.block.machine.tileentity.TileEntityTerra;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -244,8 +245,10 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
             }
             Method barrelTreeTap = barrel.getClass().getMethod("useTreetapOn", new Class[]{EntityPlayer.class, Integer.TYPE});
             return ((Boolean)barrelTreeTap.invoke(barrel, new Object[]{entityplayer, Integer.valueOf(side)})).booleanValue();
-         } catch (Throwable var13) {
-            ;
+         } catch (Exception exception) {
+            Throwable cause = exception instanceof InvocationTargetException ? exception.getCause() : exception;
+            GraviSuite.addLog("GraviTool IC2 barrel treetap call failed: " + cause);
+            return false;
          }
       }
 

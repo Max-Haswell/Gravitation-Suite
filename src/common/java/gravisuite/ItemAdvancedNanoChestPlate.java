@@ -50,7 +50,8 @@ public class ItemAdvancedNanoChestPlate extends ItemAdvancedJetPack {
       super.onArmorTick(worldObj, player, itemStack);
       if(!worldObj.isRemote && worldObj.getTotalWorldTime() % (long)EXTINGUISH_CHECK_INTERVAL == 0L && player.isBurning() && ElectricItem.manager.canUse(itemStack, (double)ENERGY_FOR_EXTINGUISH)) {
          ItemStack waterCell = IC2Items.getItem("waterCell");
-         if(waterCell == null) {
+         ItemStack emptyCell = IC2Items.getItem("cell");
+         if(waterCell == null || emptyCell == null) {
             return;
          }
 
@@ -59,8 +60,12 @@ public class ItemAdvancedNanoChestPlate extends ItemAdvancedJetPack {
             if(mainItem != null && mainItem.isItemEqual(waterCell)) {
                if(mainItem.stackSize > 1) {
                   --mainItem.stackSize;
+                  ItemStack emptyCellStack = emptyCell.copy();
+                  if(!player.inventory.addItemStackToInventory(emptyCellStack)) {
+                     player.dropPlayerItemWithRandomChoice(emptyCellStack, false);
+                  }
                } else {
-                  player.inventory.mainInventory[i] = null;
+                  player.inventory.mainInventory[i] = emptyCell.copy();
                }
 
                use(itemStack, ENERGY_FOR_EXTINGUISH);

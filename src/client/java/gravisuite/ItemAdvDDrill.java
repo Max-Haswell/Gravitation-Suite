@@ -147,7 +147,6 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem {
                   newBlockCoord.Z = zPos;
                }
 
-               System.out.println("X: " + newBlockCoord.X + " Y: " + newBlockCoord.Y + " Z: " + newBlockCoord.Z);
                workMatrix.add(newBlockCoord);
             }
          }
