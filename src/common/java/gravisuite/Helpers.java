@@ -1,6 +1,8 @@
 package gravisuite;
 
 import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -67,6 +69,7 @@ public class Helpers
 		return tmpColor;
 	}
 
+	@SideOnly(Side.CLIENT)
 	public static void renderTooltip(int x, int y, List<String> tooltipData)
 	{
 		int color = convertRGBcolorToInt(0, 149, 218);
@@ -118,6 +121,7 @@ public class Helpers
 
 	}
 
+	@SideOnly(Side.CLIENT)
 	public static void drawGradientRect(int par1, int par2, float z, int par3, int par4, int par5, int par6)
 	{
 		float var7 = (par5 >> 24 & 255) / 255.0F;

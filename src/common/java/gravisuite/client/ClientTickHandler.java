@@ -1,6 +1,8 @@
 package gravisuite.client;
 
 import cpw.mods.fml.client.FMLClientHandler;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import gravisuite.GraviSuite;
 import gravisuite.ItemAdvancedJetPack;
 import gravisuite.ItemAdvancedLappack;
@@ -17,6 +19,7 @@ import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 
+@SideOnly(Side.CLIENT)
 public class ClientTickHandler {
    private boolean keyDown;
    public static Minecraft mc = FMLClientHandler.instance().getClient();
@@ -59,7 +62,7 @@ public class ClientTickHandler {
             UpdateChecker.checkForInstalledVersion();
          }
       } else {
-         ItemAdvancedJetPack.clearJetpackAudioSources();
+         GraviSuite.proxy.clearJetpackAudioSources();
          KeyboardClient.resetInputState();
          GraviSuite.proxy.clearPlayerState(null);
       }
@@ -72,7 +75,7 @@ public class ClientTickHandler {
    public static void onTickPlayer(EntityPlayer player) {
       ItemStack itemstack = player.inventory.armorInventory[2];
       if(itemstack == null || itemstack.getItem() != GraviSuite.advJetpack && itemstack.getItem() != GraviSuite.advNanoChestPlate) {
-         ItemAdvancedJetPack.stopJetpackAudio(player);
+         GraviSuite.proxy.stopJetpackAudio(player);
       }
       if(itemstack != null && itemstack.getItem() == GraviSuite.graviChestPlate) {
          if(!ItemGraviChestPlate.readFlyStatus(itemstack) && !player.capabilities.isCreativeMode && GraviSuite.proxy.checkFlyActiveByMod(player)) {

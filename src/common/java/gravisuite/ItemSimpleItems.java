@@ -12,15 +12,16 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
 
 public class ItemSimpleItems extends Item {
+   @SideOnly(Side.CLIENT)
    public static List<IIcon> itemsIconsList;
    public static List<String> itemNames;
-   private IIcon[] iconsList = new IIcon[7];
+   @SideOnly(Side.CLIENT)
+   private IIcon[] iconsList;
 
    public ItemSimpleItems() {
       this.setHasSubtypes(true);
       this.setCreativeTab(GraviSuite.ic2Tab);
       this.setMaxStackSize(64);
-      itemsIconsList = new ArrayList();
       itemNames = new ArrayList();
       this.addItemsNames();
    }
@@ -37,6 +38,8 @@ public class ItemSimpleItems extends Item {
 
    @SideOnly(Side.CLIENT)
    public void registerIcons(IIconRegister iconRegister) {
+      itemsIconsList = new ArrayList();
+      this.iconsList = new IIcon[7];
       this.iconsList[0] = iconRegister.registerIcon("gravisuite:itemSuperconductorCover");
       this.iconsList[1] = iconRegister.registerIcon("gravisuite:itemSuperconductor");
       this.iconsList[2] = iconRegister.registerIcon("gravisuite:itemCoolingCore");
@@ -54,6 +57,7 @@ public class ItemSimpleItems extends Item {
       return itemNames.get(this.getValidMetadata(stack.getItemDamage()));
    }
 
+   @SideOnly(Side.CLIENT)
    public IIcon getIconFromDamage(int metadata) {
       return this.iconsList[this.getValidMetadata(metadata)];
    }

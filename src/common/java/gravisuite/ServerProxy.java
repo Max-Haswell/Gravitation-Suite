@@ -58,6 +58,18 @@ public class ServerProxy {
       return !FMLCommonHandler.instance().getEffectiveSide().isClient();
    }
 
+   public void onClientPlayerTick(EntityPlayer player) {
+   }
+
+   public void updateJetpackAudio(EntityPlayer player, boolean jetpackActive) {
+   }
+
+   public void stopJetpackAudio(EntityPlayer player) {
+   }
+
+   public void clearJetpackAudioSources() {
+   }
+
    public void playSoundSp(String sound, float var2, float var3) {
    }
 

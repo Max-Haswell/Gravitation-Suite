@@ -238,8 +238,12 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
       Block block = world.getBlock(i, j, k);
       if(Helpers.equals(block, IC2Items.getItem("blockBarrel"))) {
          try {
-            Method barrelTreeTap = world.getTileEntity(i, j, k).getClass().getMethod("useTreetapOn", new Class[]{EntityPlayer.class, Integer.TYPE});
-            return ((Boolean)barrelTreeTap.invoke((Object)null, new Object[]{entityplayer, Integer.valueOf(side)})).booleanValue();
+            TileEntity barrel = world.getTileEntity(i, j, k);
+            if(barrel == null) {
+               return false;
+            }
+            Method barrelTreeTap = barrel.getClass().getMethod("useTreetapOn", new Class[]{EntityPlayer.class, Integer.TYPE});
+            return ((Boolean)barrelTreeTap.invoke(barrel, new Object[]{entityplayer, Integer.valueOf(side)})).booleanValue();
          } catch (Throwable var13) {
             ;
          }
@@ -484,11 +488,10 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
             } else {
                var13 = var13 & 3 ^ var13 >> 2;
                var13 = var13 + 2;
-               if(!GraviSuite.isSimulating()) {
-                  ;
-               }
-
                if(GraviSuite.isSimulating()) {
+                  if(!var3.setBlockMetadataWithNotify(var4, var5, var6, var13, 7)) {
+                     return false;
+                  }
                   this.dischargeItem(var1, var2, this.energyPerWrenchStandartOperation);
                }
 
@@ -552,8 +555,10 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
                }
 
                if(GraviSuite.isSimulating()) {
+                  if(!var3.setBlockMetadataWithNotify(var4, var5, var6, var13, 7)) {
+                     return false;
+                  }
                   this.dischargeItem(var1, var2, this.energyPerWrenchStandartOperation);
-                  var3.setBlockMetadataWithNotify(var4, var5, var6, var13, 7);
                }
 
                return GraviSuite.isSimulating();
@@ -571,8 +576,10 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
          }
 
          if(GraviSuite.isSimulating()) {
+            if(!var3.setBlockMetadataWithNotify(var4, var5, var6, var13 & 12 | var13 + 1 & 3, 7)) {
+               return false;
+            }
             this.dischargeItem(var1, var2, this.energyPerWrenchStandartOperation);
-            var3.setBlockMetadataWithNotify(var4, var5, var6, var13 & 12 | var13 + 1 & 3, 7);
          }
 
          return GraviSuite.isSimulating();
@@ -641,6 +648,7 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
       return toolMode;
    }
 
+   @SideOnly(Side.CLIENT)
    public static Integer readTextureIndex(ItemStack itemstack) {
       NBTTagCompound nbttagcompound = GraviSuite.getOrCreateNbtData(itemstack);
       Integer textureIndex = Integer.valueOf(nbttagcompound.getInteger("textureIndex"));

@@ -368,8 +368,13 @@ public class ItemRelocator extends ItemTool implements IElectricItem
 					ServerProxy.sendPlayerMessage(player, EnumChatFormatting.RED + Helpers.formatMessage("message.text.noenergy"));
 				else
 				{
-					if (GraviSuite.isSimulating() && !player.capabilities.isCreativeMode)
-						ElectricItem.manager.use(itemStack, energyPerOperation, player);
+					MinecraftServer minecraftserver = MinecraftServer.getServer();
+					World targetWorld = changeDim ? (minecraftserver == null ? null : minecraftserver.worldServerForDimension(point.dimID)) : player.worldObj;
+					if (targetWorld == null)
+					{
+						GraviSuite.addLog("Teleport cancelled: target dimension is unavailable.");
+						return;
+					}
 
 					// TODO gamerforEA code start
 					if (EventConfig.relocatorFromEvent)
@@ -383,18 +388,17 @@ public class ItemRelocator extends ItemTool implements IElectricItem
 
 					if (EventConfig.relocatorToEvent)
 					{
-						World world = changeDim ? MinecraftServer.getServer().worldServerForDimension(point.dimID) : player.worldObj;
-						if (world != null)
-						{
-							EntityPlayer fakePlayer = FastUtils.getFake(world, player.getGameProfile());
-							int x = MathHelper.floor_double(point.x);
-							int y = MathHelper.floor_double(point.y);
-							int z = MathHelper.floor_double(point.z);
-							if (EventUtils.cantBreak(fakePlayer, x, y, z))
-								return;
-						}
+						EntityPlayer fakePlayer = FastUtils.getFake(targetWorld, player.getGameProfile());
+						int x = MathHelper.floor_double(point.x);
+						int y = MathHelper.floor_double(point.y);
+						int z = MathHelper.floor_double(point.z);
+						if (EventUtils.cantBreak(fakePlayer, x, y, z))
+							return;
 					}
 					// TODO gamerforEA code end
+
+					if (GraviSuite.isSimulating() && !player.capabilities.isCreativeMode)
+						ElectricItem.manager.use(itemStack, energyPerOperation, player);
 
 					Helpers.teleportEntity(player, point);
 				}

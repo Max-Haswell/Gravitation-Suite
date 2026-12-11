@@ -1,6 +1,8 @@
 package gravisuite.client;
 
 import com.google.common.collect.Lists;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import gravisuite.GraviSuite;
 import gravisuite.Helpers;
 import gravisuite.ItemRelocator;
@@ -22,6 +24,7 @@ import net.minecraftforge.common.DimensionManager;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
+@SideOnly(Side.CLIENT)
 public class GuiRelocatorDisplay extends GuiContainer {
    private static ResourceLocation tex = new ResourceLocation("gravisuite", "textures/gui/relocator_display.png");
    private int mouseX;

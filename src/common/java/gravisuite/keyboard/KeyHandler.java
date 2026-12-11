@@ -1,11 +1,14 @@
 package gravisuite.keyboard;
 
 import cpw.mods.fml.client.FMLClientHandler;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.InputEvent.KeyInputEvent;
 import gravisuite.keyboard.KeyboardClient;
 import net.minecraft.client.gui.GuiChat;
 
+@SideOnly(Side.CLIENT)
 public class KeyHandler {
    @SubscribeEvent
    public void onKeyInput(KeyInputEvent event) {

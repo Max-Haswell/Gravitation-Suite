@@ -1,6 +1,8 @@
 package gravisuite.client;
 
 import cpw.mods.fml.client.FMLClientHandler;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import gravisuite.GraviSuite;
 import gravisuite.Helpers;
 import gravisuite.TileEntityRelocatorPortal;
@@ -21,6 +23,7 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
+@SideOnly(Side.CLIENT)
 public class TileRelocatorPortalRenderer extends TileEntitySpecialRenderer {
    private static final ResourceLocation plazmaTextloc = new ResourceLocation("gravisuite", "textures/models/plazma.png");
    private static final ResourceLocation particlesTextloc = new ResourceLocation("gravisuite", "textures/models/particles.png");

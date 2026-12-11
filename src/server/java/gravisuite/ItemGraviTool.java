@@ -40,7 +40,8 @@ import java.util.*;
 
 public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrench
 {
-	public static final IIcon[] iconsList = new IIcon[4];
+	@SideOnly(Side.CLIENT)
+	public static IIcon[] iconsList;
 	private final Set<Class<? extends Block>> shiftRotations = Sets.newHashSet(BlockLever.class, BlockButton.class, BlockChest.class);
 	public static int hoeTextureIndex = 0;
 	public static int treeTapTextureIndex = 1;
@@ -219,8 +220,11 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 		if (Helpers.equals(block, IC2Items.getItem("blockBarrel")))
 			try
 			{
-				Method method = world.getTileEntity(x, y, z).getClass().getMethod("useTreetapOn", EntityPlayer.class, Integer.TYPE);
-				return (Boolean) method.invoke(null, player, side);
+				TileEntity barrel = world.getTileEntity(x, y, z);
+				if (barrel == null)
+					return false;
+				Method method = barrel.getClass().getMethod("useTreetapOn", EntityPlayer.class, Integer.TYPE);
+				return (Boolean) method.invoke(barrel, player, side);
 			}
 			catch (Throwable throwable)
 			{
@@ -477,11 +481,12 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 				{
 					meta = meta & 3 ^ meta >> 2;
 					meta += 2;
-					if (!GraviSuite.isSimulating())
-						;
-
 					if (GraviSuite.isSimulating())
+					{
+						if (!world.setBlockMetadataWithNotify(x, y, z, meta, 7))
+							return false;
 						this.dischargeItem(stack, player, this.energyPerWrenchStandartOperation);
+					}
 
 					return GraviSuite.isSimulating();
 				}
@@ -545,8 +550,9 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 
 					if (GraviSuite.isSimulating())
 					{
+						if (!world.setBlockMetadataWithNotify(x, y, z, meta, 7))
+							return false;
 						this.dischargeItem(stack, player, this.energyPerWrenchStandartOperation);
-						world.setBlockMetadataWithNotify(x, y, z, meta, 7);
 					}
 
 					return GraviSuite.isSimulating();
@@ -565,8 +571,9 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 
 			if (GraviSuite.isSimulating())
 			{
+				if (!world.setBlockMetadataWithNotify(x, y, z, meta & 12 | meta + 1 & 3, 7))
+					return false;
 				this.dischargeItem(stack, player, this.energyPerWrenchStandartOperation);
-				world.setBlockMetadataWithNotify(x, y, z, meta & 12 | meta + 1 & 3, 7);
 			}
 
 			return GraviSuite.isSimulating();
@@ -662,6 +669,7 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 		return mode;
 	}
 
+	@SideOnly(Side.CLIENT)
 	public static Integer readTextureIndex(ItemStack itemstack)
 	{
 		NBTTagCompound nbttagcompound = GraviSuite.getOrCreateNbtData(itemstack);
@@ -738,6 +746,7 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 	@SideOnly(Side.CLIENT)
 	public void registerIcons(IIconRegister iconRegister)
 	{
+		iconsList = new IIcon[4];
 		iconsList[0] = iconRegister.registerIcon("gravisuite:itemGraviToolHoe");
 		iconsList[1] = iconRegister.registerIcon("gravisuite:itemGraviToolTreeTap");
 		iconsList[2] = iconRegister.registerIcon("gravisuite:itemGraviToolWrench");

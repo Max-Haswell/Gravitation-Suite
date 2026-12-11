@@ -36,7 +36,6 @@ import gravisuite.StackUtils;
 import gravisuite.TickHandler;
 import gravisuite.TileEntityRelocatorPortal;
 import gravisuite.audio.AudioManager;
-import gravisuite.client.ClientTickHandler;
 import gravisuite.keyboard.Keyboard;
 import gravisuite.network.PacketHandler;
 import ic2.api.item.IC2Items;
@@ -156,7 +155,6 @@ public class GraviSuite {
    public static ItemStack magnetron;
    public static ItemStack vajraCore;
    public static ItemStack itemEngineBoost;
-   public static ClientTickHandler clientTickHandler;
    public static ServerTickHandler serverTickHandler;
    public static boolean disableUltimateLappackRecipe;
    public static boolean disableGraviChestPlateRecipe;

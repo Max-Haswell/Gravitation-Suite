@@ -26,6 +26,7 @@ public class KeyboardClient extends Keyboard {
    public static KeyBinding displayHUDKey = new KeyBinding("Gravi Display Hud", 35, "GraviSuite");
    private static int lastKeyState = 0;
    private static boolean lastKeyModeState = false;
+   private static boolean modeKeyPressPending = false;
    public static int icBoostKeyID = -1;
    public static int icAltKeyID = -1;
    public static int icModeKeyID = -1;
@@ -87,7 +88,7 @@ public class KeyboardClient extends Keyboard {
       if(pressed) {
          if(!lastKeyModeState) {
             lastKeyModeState = true;
-            sendModeKey(player);
+            modeKeyPressPending = true;
          }
       } else {
          lastKeyModeState = false;
@@ -115,14 +116,20 @@ public class KeyboardClient extends Keyboard {
    public static void resetInputState() {
       lastKeyState = 0;
       lastKeyModeState = false;
+      modeKeyPressPending = false;
    }
 
    public void sendKeyUpdate(EntityPlayer player) {
       int currentKeyState = (isBoostKeyDown(player)?1:0) << 0 | (isAltKeyDown(player)?1:0) << 1 | (isModeKeyPress(player)?1:0) << 2 | (isForwardKeyDown(player)?1:0) << 3 | (isJumpKeyDown(player)?1:0) << 4 | (isSneakKeyDown(player)?1:0) << 5;
-      if(currentKeyState != lastKeyState) {
+      if(currentKeyState != lastKeyState || modeKeyPressPending) {
          PacketKeyboardUpdate.issue(currentKeyState);
          lastKeyState = currentKeyState;
          super.processKeyUpdate(player, currentKeyState);
+      }
+
+      if(modeKeyPressPending) {
+         sendModeKey(player);
+         modeKeyPressPending = false;
       }
 
    }
@@ -166,7 +173,7 @@ public class KeyboardClient extends Keyboard {
             } else {
                GraviSuite.displayHud = true;
                tmpConfig.get("Hud settings", "Display hud", true).set(true);
-               mc.thePlayer.addChatMessage(new ChatComponentText(EnumChatFormatting.YELLOW + "[GraviSuite] " + Helpers.formatMessage("message.hud.displayHud") + ": " + ": " + EnumChatFormatting.GREEN + Helpers.formatMessage("message.text.enabled")));
+               mc.thePlayer.addChatMessage(new ChatComponentText(EnumChatFormatting.YELLOW + "[GraviSuite] " + Helpers.formatMessage("message.hud.displayHud") + ": " + EnumChatFormatting.GREEN + Helpers.formatMessage("message.text.enabled")));
             }
          } else if(GraviSuite.displayHud) {
             int tmpHudPos = GraviSuite.hudPos;

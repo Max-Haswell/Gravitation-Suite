@@ -1,5 +1,7 @@
 package gravisuite.client;
 
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import gravisuite.network.PacketManagePoints;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiTextField;
@@ -14,6 +16,7 @@ import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.GL11;
 
+@SideOnly(Side.CLIENT)
 public class GuiRelocatorAdd extends GuiContainer {
    private static ResourceLocation tex = new ResourceLocation("gravisuite", "textures/gui/relocator_add.png");
    private GuiTextField pointTextField;

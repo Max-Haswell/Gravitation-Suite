@@ -10,7 +10,6 @@ import cpw.mods.fml.common.gameevent.TickEvent.RenderTickEvent;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import gravisuite.GraviSuite;
-import gravisuite.ItemAdvancedJetPack;
 import gravisuite.ServerTickHandler;
 import gravisuite.client.ClientTickHandler;
 import gravisuite.keyboard.Keyboard;
@@ -26,7 +25,7 @@ public class TickHandler {
          if(event.side == Side.SERVER) {
             ServerTickHandler.ontickPlayer(event.player);
          } else {
-            ClientTickHandler.onTickPlayer(event.player);
+            GraviSuite.proxy.onClientPlayerTick(event.player);
          }
       }
 
@@ -38,7 +37,7 @@ public class TickHandler {
       GraviSuite.proxy.clearPlayerState(event.player);
       ServerTickHandler.clearPlayerState(event.player);
       if(event.player.worldObj != null && event.player.worldObj.isRemote) {
-         ItemAdvancedJetPack.stopJetpackAudio(event.player);
+         GraviSuite.proxy.stopJetpackAudio(event.player);
       }
    }
 

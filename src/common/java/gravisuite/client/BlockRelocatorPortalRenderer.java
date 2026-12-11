@@ -1,6 +1,8 @@
 package gravisuite.client;
 
 import cpw.mods.fml.client.registry.ISimpleBlockRenderingHandler;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import gravisuite.GraviSuite;
 import gravisuite.TileEntityRelocatorPortal;
 import net.minecraft.block.Block;
@@ -8,6 +10,7 @@ import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
 import net.minecraft.world.IBlockAccess;
 
+@SideOnly(Side.CLIENT)
 public class BlockRelocatorPortalRenderer implements ISimpleBlockRenderingHandler {
    public void renderInventoryBlock(Block block, int metadata, int modelID, RenderBlocks renderer) {
       TileEntityRendererDispatcher.instance.renderTileEntityAt(new TileEntityRelocatorPortal(), 0.0D, 0.0D, 0.0D, 0.0F);

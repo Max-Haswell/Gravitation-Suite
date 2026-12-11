@@ -269,9 +269,6 @@ public class EntityPlasmaBall extends EntityThrowable
 						return;
 					}
 
-					this.worldObj.setBlockToAir(curPosX, curPosY, curPosZ);
-					this.worldObj.setBlock(curPosX, curPosY, curPosZ, GraviSuite.blockRelocatorPortal);
-					this.worldObj.markBlockForUpdate(curPosX, curPosY, curPosZ);
 					targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(this.targetTpPoint.x) >> 4, MathHelper.floor_double(this.targetTpPoint.z) >> 4);
 
 					// TODO gamerforEA code start
@@ -282,6 +279,9 @@ public class EntityPlasmaBall extends EntityThrowable
 					}
 					// TODO gamerforEA code end
 
+					this.worldObj.setBlockToAir(curPosX, curPosY, curPosZ);
+					this.worldObj.setBlock(curPosX, curPosY, curPosZ, GraviSuite.blockRelocatorPortal);
+					this.worldObj.markBlockForUpdate(curPosX, curPosY, curPosZ);
 					Block block = targetServer.getBlock(MathHelper.floor_double(this.targetTpPoint.x), MathHelper.floor_double(this.targetTpPoint.y), MathHelper.floor_double(this.targetTpPoint.z));
 					if (!(block instanceof BlockRelocatorPortal))
 					{

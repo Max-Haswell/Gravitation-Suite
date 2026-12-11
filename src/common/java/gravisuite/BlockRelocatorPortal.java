@@ -2,6 +2,8 @@ package gravisuite;
 
 import gravisuite.GraviSuite;
 import gravisuite.TileEntityRelocatorPortal;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockContainer;
@@ -15,6 +17,7 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 public class BlockRelocatorPortal extends BlockContainer {
+   @SideOnly(Side.CLIENT)
    private IIcon blockIcon;
 
    protected BlockRelocatorPortal(Material material) {
@@ -22,10 +25,12 @@ public class BlockRelocatorPortal extends BlockContainer {
       this.setLightLevel(1.0F);
    }
 
+   @SideOnly(Side.CLIENT)
    public void registerBlockIcons(IIconRegister par1IconRegister) {
       this.blockIcon = par1IconRegister.registerIcon("gravisuite:block_side");
    }
 
+   @SideOnly(Side.CLIENT)
    public IIcon getIcon(IBlockAccess world, int x, int y, int z, int blockSide) {
       return this.blockIcon;
    }

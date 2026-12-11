@@ -15,6 +15,11 @@ import gravisuite.client.RenderPlasmaBall;
 import gravisuite.client.TileRelocatorPortalRenderer;
 import gravisuite.keyboard.KeyHandler;
 import gravisuite.keyboard.KeyboardClient;
+import ic2.core.IC2;
+import ic2.core.audio.AudioSource;
+import ic2.core.audio.PositionSpec;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ChatComponentText;
@@ -24,6 +29,7 @@ public class ClientProxy extends ServerProxy {
    private boolean isFlyActiveByMod;
    private boolean lastUndressed;
    private boolean isLastCreativeState;
+   private static final Map<EntityPlayer, AudioSource> JETPACK_AUDIO_SOURCES = new WeakHashMap<EntityPlayer, AudioSource>();
    public static Minecraft mc = FMLClientHandler.instance().getClient();
 
    public void initCore() {
@@ -79,6 +85,51 @@ public class ClientProxy extends ServerProxy {
       if(GraviSuite.audioManager != null) {
          GraviSuite.audioManager.initialize();
       }
+   }
+
+   @Override
+   public void onClientPlayerTick(EntityPlayer player) {
+      ClientTickHandler.onTickPlayer(player);
+   }
+
+   @Override
+   public void updateJetpackAudio(EntityPlayer player, boolean jetpackActive) {
+      if(!jetpackActive) {
+         this.stopJetpackAudio(player);
+         return;
+      }
+
+      AudioSource audioSource = JETPACK_AUDIO_SOURCES.get(player);
+      if(audioSource == null) {
+         audioSource = IC2.audioManager.createSource(player, PositionSpec.Backpack, "Tools/Jetpack/JetpackLoop.ogg", true, false, IC2.audioManager.getDefaultVolume());
+         if(audioSource == null) {
+            return;
+         }
+         JETPACK_AUDIO_SOURCES.put(player, audioSource);
+         audioSource.play();
+      }
+
+      audioSource.updatePosition();
+   }
+
+   @Override
+   public void stopJetpackAudio(EntityPlayer player) {
+      if(player != null) {
+         AudioSource audioSource = JETPACK_AUDIO_SOURCES.remove(player);
+         if(audioSource != null) {
+            audioSource.remove();
+         }
+      }
+   }
+
+   @Override
+   public void clearJetpackAudioSources() {
+      for(AudioSource audioSource : JETPACK_AUDIO_SOURCES.values()) {
+         if(audioSource != null) {
+            audioSource.remove();
+         }
+      }
+      JETPACK_AUDIO_SOURCES.clear();
    }
 
    public void registerRenderers() {

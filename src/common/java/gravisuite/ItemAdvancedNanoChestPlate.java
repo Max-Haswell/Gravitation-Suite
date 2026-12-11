@@ -26,6 +26,7 @@ public class ItemAdvancedNanoChestPlate extends ItemAdvancedJetPack {
    private static final int EXTINGUISH_CHECK_INTERVAL = 20;
    private static final int ENERGY_FOR_EXTINGUISH = 50000;
    @Deprecated
+   @SideOnly(Side.CLIENT)
    public AudioSource audioSource;
 
    public ItemAdvancedNanoChestPlate(ArmorMaterial armorMaterial, int par3, int par4) {
