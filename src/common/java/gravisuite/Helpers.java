@@ -232,103 +232,164 @@ public class Helpers
 
 	public static Entity teleportToDimensionNew(Entity entity, ItemRelocator.TeleportPoint tpPoint)
 	{
-		if (entity != null && entity.worldObj != null && tpPoint != null && GraviSuite.isSimulating())
+		if (entity == null || entity.worldObj == null || tpPoint == null || !GraviSuite.isSimulating())
+			return entity;
+
+		MinecraftServer minecraftserver = MinecraftServer.getServer();
+		if (minecraftserver == null)
+			return entity;
+
+		int currentDim = entity.worldObj.provider.dimensionId;
+		WorldServer currentServer = minecraftserver.worldServerForDimension(currentDim);
+		WorldServer targetServer = minecraftserver.worldServerForDimension(tpPoint.dimID);
+		if (currentServer == null || targetServer == null)
 		{
-			MinecraftServer minecraftserver = MinecraftServer.getServer();
-			if (minecraftserver == null)
-				return entity;
+			GraviSuite.addLog("Teleport cancelled: source or target dimension is unavailable.");
+			return entity;
+		}
+		if (currentDim == tpPoint.dimID)
+			return teleportEntity(entity, tpPoint);
 
-			int currentDim = entity.worldObj.provider.dimensionId;
-			WorldServer currentServer = minecraftserver.worldServerForDimension(currentDim);
-			WorldServer targetServer = minecraftserver.worldServerForDimension(tpPoint.dimID);
-			if (currentServer == null || targetServer == null)
+		if (!(entity instanceof EntityPlayerMP))
+			return teleportNonPlayerToDimension(entity, tpPoint, currentServer, targetServer);
+
+		Entity mount = entity.ridingEntity;
+		Entity passenger = entity.riddenByEntity;
+		if (mount != null)
+		{
+			entity.mountEntity(null);
+			mount = teleportToDimensionNew(mount, tpPoint);
+		}
+		if (passenger != null)
+			passenger.mountEntity(null);
+
+		double targetY = tpPoint.y + 0.5D;
+		currentServer.updateEntityWithOptionalForce(entity, false);
+		EntityPlayerMP player = (EntityPlayerMP) entity;
+		player.dimension = tpPoint.dimID;
+		player.playerNetServerHandler.sendPacket(new S07PacketRespawn(player.dimension, player.worldObj.difficultySetting, player.worldObj.getWorldInfo().getTerrainType(), player.theItemInWorldManager.getGameType()));
+		currentServer.removePlayerEntityDangerously(player);
+		player.isDead = false;
+
+		player.setLocationAndAngles(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
+		targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(tpPoint.x) >> 4, MathHelper.floor_double(tpPoint.z) >> 4);
+		targetServer.spawnEntityInWorld(player);
+		targetServer.updateEntityWithOptionalForce(player, false);
+		player.setWorld(targetServer);
+		currentServer.getPlayerManager().removePlayer(player);
+
+		targetServer.getPlayerManager().addPlayer(player);
+		targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(player.posX) >> 4, MathHelper.floor_double(player.posZ) >> 4);
+		targetServer.updateEntityWithOptionalForce(player, false);
+		player.playerNetServerHandler.setPlayerLocation(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
+		player.theItemInWorldManager.setWorld(targetServer);
+		player.mcServer.getConfigurationManager().updateTimeAndWeatherForPlayer(player, targetServer);
+		player.mcServer.getConfigurationManager().syncPlayerInventory(player);
+		FMLCommonHandler.instance().firePlayerChangedDimensionEvent(player, currentDim, tpPoint.dimID);
+		player.setPositionAndUpdate(tpPoint.x, targetY, tpPoint.z);
+		player.setLocationAndAngles(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
+
+		if (mount != null && mount.worldObj == targetServer && !mount.isDead)
+		{
+			targetServer.updateEntityWithOptionalForce(player, true);
+			player.mountEntity(mount);
+			targetServer.updateEntities();
+			ItemRelocator.TeleportPoint mountedPoint = new ItemRelocator.TeleportPoint();
+			mountedPoint.dimID = tpPoint.dimID;
+			mountedPoint.x = tpPoint.x;
+			mountedPoint.y = targetY;
+			mountedPoint.z = tpPoint.z;
+			mountedPoint.yaw = tpPoint.yaw;
+			mountedPoint.pitch = tpPoint.pitch;
+			teleportEntity(player, mountedPoint);
+		}
+
+		if (passenger != null)
+		{
+			Entity transferredPassenger = teleportToDimensionNew(passenger, tpPoint);
+			if (transferredPassenger != null && transferredPassenger.worldObj == targetServer && !transferredPassenger.isDead)
 			{
-				GraviSuite.addLog("Teleport cancelled: source or target dimension is unavailable.");
-				return entity;
-			}
-
-			Entity mount = entity.ridingEntity;
-			if (entity.ridingEntity != null)
-			{
-				entity.mountEntity(null);
-				mount = teleportToDimensionNew(mount, tpPoint);
-			}
-
-			double targetY = tpPoint.y + 0.5D;
-			currentServer.updateEntityWithOptionalForce(entity, false);
-			if (entity instanceof EntityPlayerMP)
-			{
-				EntityPlayerMP player = (EntityPlayerMP) entity;
-				player.dimension = tpPoint.dimID;
-				player.playerNetServerHandler.sendPacket(new S07PacketRespawn(player.dimension, player.worldObj.difficultySetting, player.worldObj.getWorldInfo().getTerrainType(), player.theItemInWorldManager.getGameType()));
-				currentServer.removePlayerEntityDangerously(player);
-				player.isDead = false;
-			}
-			else
-			{
-				entity.dimension = tpPoint.dimID;
-				entity.isDead = false;
-			}
-
-			entity.setLocationAndAngles(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
-			targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(tpPoint.x) >> 4, MathHelper.floor_double(tpPoint.z) >> 4);
-			targetServer.spawnEntityInWorld(entity);
-			targetServer.updateEntityWithOptionalForce(entity, false);
-			entity.setWorld(targetServer);
-			if (!(entity instanceof EntityPlayerMP))
-			{
-				NBTTagCompound entityNBT = new NBTTagCompound();
-				entity.isDead = false;
-				entity.writeToNBTOptional(entityNBT);
-				entity.isDead = true;
-				entity = EntityList.createEntityFromNBT(entityNBT, targetServer);
-				if (entity == null)
-					return null;
-
-				entity.setLocationAndAngles(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
-				targetServer.spawnEntityInWorld(entity);
-				entity.setWorld(targetServer);
-				entity.dimension = tpPoint.dimID;
-			}
-
-			if (entity instanceof EntityPlayerMP)
-			{
-				EntityPlayerMP player = (EntityPlayerMP) entity;
-				if (currentServer != null)
-					currentServer.getPlayerManager().removePlayer(player);
-
-				targetServer.getPlayerManager().addPlayer(player);
-				targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(player.posX) >> 4, MathHelper.floor_double(player.posZ) >> 4);
-				targetServer.updateEntityWithOptionalForce(entity, false);
-				player.playerNetServerHandler.setPlayerLocation(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
-				player.theItemInWorldManager.setWorld(targetServer);
-				player.mcServer.getConfigurationManager().updateTimeAndWeatherForPlayer(player, targetServer);
-				player.mcServer.getConfigurationManager().syncPlayerInventory(player);
-				FMLCommonHandler.instance().firePlayerChangedDimensionEvent(player, currentDim, tpPoint.dimID);
-				player.setPositionAndUpdate(tpPoint.x, targetY, tpPoint.z);
-				player.setLocationAndAngles(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
-			}
-
-			entity.setLocationAndAngles(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
-			if (mount != null)
-			{
-				if (entity instanceof EntityPlayerMP)
-					targetServer.updateEntityWithOptionalForce(entity, true);
-
-				entity.mountEntity(mount);
+				transferredPassenger.mountEntity(player);
 				targetServer.updateEntities();
-				ItemRelocator.TeleportPoint mountedPoint = new ItemRelocator.TeleportPoint();
-				mountedPoint.dimID = tpPoint.dimID;
-				mountedPoint.x = tpPoint.x;
-				mountedPoint.y = targetY;
-				mountedPoint.z = tpPoint.z;
-				mountedPoint.yaw = tpPoint.yaw;
-				mountedPoint.pitch = tpPoint.pitch;
-				teleportEntity(entity, mountedPoint);
 			}
 		}
 
-		return entity;
+		return player;
+	}
+
+	private static Entity teleportNonPlayerToDimension(Entity entity, ItemRelocator.TeleportPoint tpPoint, WorldServer currentServer, WorldServer targetServer)
+	{
+		Entity mount = entity.ridingEntity;
+		Entity passenger = entity.riddenByEntity;
+		if (mount != null)
+			entity.mountEntity(null);
+		if (passenger != null)
+			passenger.mountEntity(null);
+
+		NBTTagCompound entityNBT = new NBTTagCompound();
+		Entity transferredEntity;
+		try
+		{
+			if (!entity.writeToNBTOptional(entityNBT))
+			{
+				restoreEntityMounts(entity, mount, passenger);
+				GraviSuite.addLog("Teleport cancelled: entity cannot be serialized.");
+				return entity;
+			}
+
+			transferredEntity = EntityList.createEntityFromNBT(entityNBT, targetServer);
+		}
+		catch (RuntimeException exception)
+		{
+			restoreEntityMounts(entity, mount, passenger);
+			GraviSuite.addLog("Teleport cancelled: unable to copy entity: " + exception);
+			return entity;
+		}
+
+		if (transferredEntity == null)
+		{
+			restoreEntityMounts(entity, mount, passenger);
+			GraviSuite.addLog("Teleport cancelled: entity copy could not be created.");
+			return entity;
+		}
+
+		double targetY = tpPoint.y + 0.5D;
+		transferredEntity.setLocationAndAngles(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
+		transferredEntity.dimension = tpPoint.dimID;
+		targetServer.theChunkProviderServer.loadChunk(MathHelper.floor_double(tpPoint.x) >> 4, MathHelper.floor_double(tpPoint.z) >> 4);
+		if (!targetServer.spawnEntityInWorld(transferredEntity))
+		{
+			restoreEntityMounts(entity, mount, passenger);
+			GraviSuite.addLog("Teleport cancelled: target world rejected the entity.");
+			return entity;
+		}
+
+		currentServer.removeEntity(entity);
+
+		if (mount != null)
+		{
+			Entity transferredMount = teleportToDimensionNew(mount, tpPoint);
+			if (transferredMount != null && transferredMount.worldObj == targetServer && !transferredMount.isDead)
+				transferredEntity.mountEntity(transferredMount);
+		}
+
+		if (passenger != null)
+		{
+			Entity transferredPassenger = teleportToDimensionNew(passenger, tpPoint);
+			if (transferredPassenger != null && transferredPassenger.worldObj == targetServer && !transferredPassenger.isDead)
+				transferredPassenger.mountEntity(transferredEntity);
+		}
+
+		transferredEntity.setLocationAndAngles(tpPoint.x, targetY, tpPoint.z, (float) tpPoint.yaw, (float) tpPoint.pitch);
+		return transferredEntity;
+	}
+
+	private static void restoreEntityMounts(Entity entity, Entity mount, Entity passenger)
+	{
+		if (mount != null && entity.ridingEntity != mount)
+			entity.mountEntity(mount);
+		if (passenger != null && passenger.ridingEntity != entity)
+			passenger.mountEntity(entity);
 	}
 
 	private static void removeEntityFromWorld(World world, Entity entity)

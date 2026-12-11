@@ -250,21 +250,20 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem
 													localBlock.onBlockHarvested(world, xPos, yPos, zPos, localMeta, player);
 													if (block.getBlockHardness(world, xPos, yPos, zPos) > 0F)
 														this.onBlockDestroyed(stack, world, localBlock, xPos, yPos, zPos, player); */
-													if (localBlock.getBlockHardness(world, xPos, yPos, zPos) > 0F)
-														this.onBlockDestroyed(stack, world, localBlock, xPos, yPos, zPos, player);
-
-													if (!silktouch)
-														localBlock.dropXpOnBlockBreak(world, xPos, yPos, zPos, exp);
-
+													float localHardness = localBlock.getBlockHardness(world, xPos, yPos, zPos);
 													localBlock.onBlockHarvested(world, xPos, yPos, zPos, localMeta, player);
 													if (localBlock.removedByPlayer(world, player, xPos, yPos, zPos, true))
 													{
 														localBlock.onBlockDestroyedByPlayer(world, xPos, yPos, zPos, localMeta);
+														if (localHardness > 0F)
+															this.onBlockDestroyed(stack, world, localBlock, xPos, yPos, zPos, player);
+														if (!silktouch)
+															localBlock.dropXpOnBlockBreak(world, xPos, yPos, zPos, exp);
 														localBlock.harvestBlock(world, player, xPos, yPos, zPos, localMeta);
+														ElectricItem.manager.use(stack, this.energyPerOperation, player);
 													}
 													// TODO gamerforEA code end
 
-													ElectricItem.manager.use(stack, this.energyPerOperation, player);
 												}
 												else
 													world.setBlockToAir(xPos, yPos, zPos);

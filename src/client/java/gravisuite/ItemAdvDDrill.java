@@ -278,6 +278,7 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem {
                }
 
                int fortune = EnchantmentHelper.getFortuneModifier(player);
+               boolean silktouch = EnchantmentHelper.getSilkTouchModifier(player);
 
                for(int xPos = x - xRange; xPos <= x + xRange; ++xPos) {
                   for(int yPos = y - yRange; yPos <= y + yRange; ++yPos) {
@@ -295,20 +296,20 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem {
                                  for(int iter = 0; iter < materials.length; ++iter) {
                                     if(materials[iter] == localBlock.getMaterial() || localBlock == Blocks.monster_egg) {
                                        if(!player.capabilities.isCreativeMode) {
-                                          if(localBlock.removedByPlayer(world, player, xPos, yPos, zPos)) {
-                                             localBlock.onBlockDestroyedByPlayer(world, xPos, yPos, zPos, localMeta);
-                                          }
-
-                                          int exp = localBlock.getExpDrop(world, localMeta, fortune);
-                                          localBlock.dropXpOnBlockBreak(world, xPos, yPos, zPos, exp);
-                                          localBlock.harvestBlock(world, player, xPos, yPos, zPos, localMeta);
                                           localBlock.onBlockHarvested(world, xPos, yPos, zPos, localMeta, player);
-                                          if(blockHardness > 0.0F) {
-                                             this.onBlockDestroyed(stack, world, localBlock, xPos, yPos, zPos, player);
+                                          if(localBlock.removedByPlayer(world, player, xPos, yPos, zPos, true)) {
+                                             localBlock.onBlockDestroyedByPlayer(world, xPos, yPos, zPos, localMeta);
+                                             if(localHardness > 0.0F) {
+                                                this.onBlockDestroyed(stack, world, localBlock, xPos, yPos, zPos, player);
+                                             }
+                                             if(!silktouch) {
+                                                int exp = localBlock.getExpDrop(world, localMeta, fortune);
+                                                localBlock.dropXpOnBlockBreak(world, xPos, yPos, zPos, exp);
+                                             }
+                                             localBlock.harvestBlock(world, player, xPos, yPos, zPos, localMeta);
+                                             world.func_147479_m(xPos, yPos, zPos);
+                                             ElectricItem.manager.use(stack, (double)this.energyPerOperation, player);
                                           }
-
-                                          world.func_147479_m(x, y, z);
-                                          ElectricItem.manager.use(stack, (double)this.energyPerOperation, player);
                                        } else {
                                           Helpers.setBlockToAir(world, xPos, yPos, zPos);
                                           world.func_147479_m(x, y, z);
