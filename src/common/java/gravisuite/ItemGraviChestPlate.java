@@ -48,6 +48,7 @@ public class ItemGraviChestPlate extends ItemArmor implements IElectricItem, IMe
       dischargeIdleMode = 1;
       boostSpeed = 0.2F;
       boostMultiplier = 3;
+      hoverModeFallSpeed = 0.03D;
       this.setCreativeTab(GraviSuite.ic2Tab);
       this.setMaxDamage(27);
    }

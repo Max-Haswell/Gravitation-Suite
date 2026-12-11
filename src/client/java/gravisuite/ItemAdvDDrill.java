@@ -193,7 +193,23 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem {
    }
 
    public float getDigSpeed(ItemStack tool, Block block, int meta) {
-      return !ElectricItem.manager.canUse(tool, (double)this.energyPerOperation)?1.0F:(this.canHarvestBlock(block, tool)?super.efficiencyOnProperMaterial:1.0F);
+      int toolMode = readToolMode(tool).intValue();
+      int energyRequired = this.energyPerOperation;
+      float modeEfficiency = this.normalPower;
+      switch(toolMode) {
+      case 1:
+         energyRequired = this.energyPerLowOperation;
+         modeEfficiency = this.lowPower;
+         break;
+      case 2:
+         energyRequired = this.energyPerUltraLowOperation;
+         modeEfficiency = this.ultraLowPower;
+         break;
+      case 3:
+         modeEfficiency = this.bigHolePower;
+      }
+
+      return !ElectricItem.manager.canUse(tool, (double)energyRequired)?1.0F:(this.canHarvestBlock(block, tool)?modeEfficiency:1.0F);
    }
 
    public int getHarvestLevel(ItemStack stack, String toolClass) {
@@ -411,21 +427,17 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem {
          this.saveToolMode(itemStack, toolMode);
          if(toolMode.intValue() == 0) {
             ServerProxy.sendPlayerMessage(player, EnumChatFormatting.GREEN + Helpers.formatMessage("message.text.mode") + ": " + Helpers.formatMessage("message.advDDrill.mode.normal"));
-            super.efficiencyOnProperMaterial = this.normalPower;
          }
 
          if(toolMode.intValue() == 1) {
             ServerProxy.sendPlayerMessage(player, EnumChatFormatting.GOLD + Helpers.formatMessage("message.text.mode") + ": " + Helpers.formatMessage("message.advDDrill.mode.lowPower"));
-            super.efficiencyOnProperMaterial = this.lowPower;
          }
 
          if(toolMode.intValue() == 2) {
             ServerProxy.sendPlayerMessage(player, EnumChatFormatting.AQUA + Helpers.formatMessage("message.text.mode") + ": " + Helpers.formatMessage("message.advDDrill.mode.fine"));
-            super.efficiencyOnProperMaterial = this.ultraLowPower;
          }
 
          if(toolMode.intValue() == 3) {
-            super.efficiencyOnProperMaterial = this.bigHolePower;
             ServerProxy.sendPlayerMessage(player, EnumChatFormatting.LIGHT_PURPLE + Helpers.formatMessage("message.text.mode") + ": " + Helpers.formatMessage("message.advDDrill.mode.bigHoles"));
          }
       }

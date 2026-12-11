@@ -2,15 +2,17 @@ package gravisuite;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import gravisuite.GraviSuite;
+import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ChatComponentTranslation;
 
 public class ServerProxy {
-   private final Map<EntityPlayer, Boolean> isFlyActiveByMod = new WeakHashMap<EntityPlayer, Boolean>();
-   private final Map<EntityPlayer, Boolean> lastUndressed = new WeakHashMap<EntityPlayer, Boolean>();
-   private final Map<EntityPlayer, Boolean> isLastCreativeState = new WeakHashMap<EntityPlayer, Boolean>();
+   // The integrated server and client can access proxy state from different threads.
+   private final Map<EntityPlayer, Boolean> isFlyActiveByMod = Collections.synchronizedMap(new WeakHashMap<EntityPlayer, Boolean>());
+   private final Map<EntityPlayer, Boolean> lastUndressed = Collections.synchronizedMap(new WeakHashMap<EntityPlayer, Boolean>());
+   private final Map<EntityPlayer, Boolean> isLastCreativeState = Collections.synchronizedMap(new WeakHashMap<EntityPlayer, Boolean>());
 
    public void initCore() {
    }
@@ -47,7 +49,11 @@ public class ServerProxy {
    }
 
    public void clearPlayerState(EntityPlayer player) {
-      if(player != null) {
+      if(player == null) {
+         this.isFlyActiveByMod.clear();
+         this.lastUndressed.clear();
+         this.isLastCreativeState.clear();
+      } else {
          this.isFlyActiveByMod.remove(player);
          this.lastUndressed.remove(player);
          this.isLastCreativeState.remove(player);

@@ -204,6 +204,8 @@ public class TileEntityRelocatorPortal extends TileEntity {
          this.parentTeleportPoint.x = nbttagcompound.getDouble("parentPosX");
          this.parentTeleportPoint.y = nbttagcompound.getDouble("parentPosY");
          this.parentTeleportPoint.z = nbttagcompound.getDouble("parentPosZ");
+         this.parentTeleportPoint.yaw = nbttagcompound.getDouble("parentYaw");
+         this.parentTeleportPoint.pitch = nbttagcompound.getDouble("parentPitch");
       }
 
       this.timerTicks = nbttagcompound.getInteger("timerTicks");
@@ -235,6 +237,8 @@ public class TileEntityRelocatorPortal extends TileEntity {
          nbttagcompound.setDouble("parentPosX", this.parentTeleportPoint.x);
          nbttagcompound.setDouble("parentPosY", this.parentTeleportPoint.y);
          nbttagcompound.setDouble("parentPosZ", this.parentTeleportPoint.z);
+         nbttagcompound.setDouble("parentYaw", this.parentTeleportPoint.yaw);
+         nbttagcompound.setDouble("parentPitch", this.parentTeleportPoint.pitch);
       } else {
          nbttagcompound.setBoolean("parentPortal", false);
       }

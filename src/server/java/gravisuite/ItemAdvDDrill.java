@@ -114,7 +114,24 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem
 	@Override
 	public float getDigSpeed(ItemStack tool, Block block, int meta)
 	{
-		return !ElectricItem.manager.canUse(tool, this.energyPerOperation) ? 1F : this.canHarvestBlock(block, tool) ? this.efficiencyOnProperMaterial : 1F;
+		int toolMode = readToolMode(tool);
+		int energyRequired = this.energyPerOperation;
+		float modeEfficiency = this.normalPower;
+		switch (toolMode)
+		{
+			case 1:
+				energyRequired = this.energyPerLowOperation;
+				modeEfficiency = this.lowPower;
+				break;
+			case 2:
+				energyRequired = this.energyPerUltraLowOperation;
+				modeEfficiency = this.ultraLowPower;
+				break;
+			case 3:
+				modeEfficiency = this.bigHolePower;
+		}
+
+		return !ElectricItem.manager.canUse(tool, energyRequired) ? 1F : this.canHarvestBlock(block, tool) ? modeEfficiency : 1F;
 	}
 
 	@Override
@@ -380,19 +397,15 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem
 			{
 				case 0:
 					ServerProxy.sendPlayerMessage(player, EnumChatFormatting.GREEN + Helpers.formatMessage("message.text.mode") + ": " + Helpers.formatMessage("message.advDDrill.mode.normal"));
-					this.efficiencyOnProperMaterial = this.normalPower;
 					break;
 				case 1:
 					ServerProxy.sendPlayerMessage(player, EnumChatFormatting.GOLD + Helpers.formatMessage("message.text.mode") + ": " + Helpers.formatMessage("message.advDDrill.mode.lowPower"));
-					this.efficiencyOnProperMaterial = this.lowPower;
 					break;
 				case 2:
 					ServerProxy.sendPlayerMessage(player, EnumChatFormatting.AQUA + Helpers.formatMessage("message.text.mode") + ": " + Helpers.formatMessage("message.advDDrill.mode.fine"));
-					this.efficiencyOnProperMaterial = this.ultraLowPower;
 					break;
 				case 3:
 					ServerProxy.sendPlayerMessage(player, EnumChatFormatting.LIGHT_PURPLE + Helpers.formatMessage("message.text.mode") + ": " + Helpers.formatMessage("message.advDDrill.mode.bigHoles"));
-					this.efficiencyOnProperMaterial = this.bigHolePower;
 					break;
 			}
 		}

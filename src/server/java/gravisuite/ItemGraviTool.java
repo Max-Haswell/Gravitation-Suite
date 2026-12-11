@@ -175,6 +175,9 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 
 	public boolean onHoeUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float a, float b, float c)
 	{
+		if (EventUtils.cantBreak(player, x, y, z))
+			return false;
+
 		if (!player.canPlayerEdit(x, y, z, side, stack))
 			return false;
 		else if (!this.canDischarge(stack, this.energyPerHoe))
@@ -216,6 +219,9 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 
 	public boolean onTreeTapUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float a, float b, float c)
 	{
+		if (EventUtils.cantBreak(player, x, y, z))
+			return false;
+
 		Block block = world.getBlock(x, y, z);
 		if (Helpers.equals(block, IC2Items.getItem("blockBarrel")))
 			try
@@ -460,6 +466,9 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 
 	public boolean onScrewdriverUse(ItemStack stack, EntityPlayer player, World world, int x, int y, int z, int side, float a, float b, float c)
 	{
+		if (EventUtils.cantBreak(player, x, y, z))
+			return false;
+
 		boolean isSneaking = false;
 		if (player != null && player.isSneaking())
 			isSneaking = true;
@@ -712,6 +721,9 @@ public class ItemGraviTool extends ItemTool implements IElectricItem, IToolWrenc
 	@Override
 	public boolean canWrench(EntityPlayer player, int x, int y, int z)
 	{
+		if (EventUtils.cantBreak(player, x, y, z))
+			return false;
+
 		ItemStack itemstack = player.inventory.getCurrentItem();
 		Integer toolMode = readToolMode(itemstack);
 		if (toolMode.intValue() == 3)

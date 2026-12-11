@@ -56,7 +56,7 @@ public class ItemAdvancedNanoChestPlate extends ItemAdvancedJetPack {
 
          for(int i = 0; i < player.inventory.mainInventory.length; ++i) {
             ItemStack mainItem = player.inventory.mainInventory[i];
-            if(mainItem != null && mainItem.getItem() == waterCell.getItem()) {
+            if(mainItem != null && mainItem.isItemEqual(waterCell)) {
                if(mainItem.stackSize > 1) {
                   --mainItem.stackSize;
                } else {

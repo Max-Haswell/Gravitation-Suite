@@ -26,9 +26,6 @@ import net.minecraft.util.ChatComponentText;
 
 @SideOnly(Side.CLIENT)
 public class ClientProxy extends ServerProxy {
-   private boolean isFlyActiveByMod;
-   private boolean lastUndressed;
-   private boolean isLastCreativeState;
    private static final Map<EntityPlayer, AudioSource> JETPACK_AUDIO_SOURCES = new WeakHashMap<EntityPlayer, AudioSource>();
    public static Minecraft mc = FMLClientHandler.instance().getClient();
 
@@ -41,46 +38,6 @@ public class ClientProxy extends ServerProxy {
       return Minecraft.getMinecraft().thePlayer;
    }
 
-   public void SetLastUndressed(EntityPlayer player, Boolean value) {
-      if(!GraviSuite.isSimulating()) {
-         this.lastUndressed = value.booleanValue();
-      }
-
-   }
-
-   public void SetFlyActiveByMod(EntityPlayer player, Boolean value) {
-      if(!GraviSuite.isSimulating()) {
-         this.isFlyActiveByMod = value.booleanValue();
-      }
-
-   }
-
-   public void SetLastCreativeState(EntityPlayer player, Boolean value) {
-      this.isLastCreativeState = value.booleanValue();
-   }
-
-   public boolean checkLastUndressed(EntityPlayer player) {
-      return this.lastUndressed;
-   }
-
-   public boolean checkFlyActiveByMod(EntityPlayer player) {
-      return this.isFlyActiveByMod;
-   }
-
-   public boolean checkLastCreativeState(EntityPlayer player) {
-      return this.isLastCreativeState;
-   }
-
-   @Override
-   public void clearPlayerState(EntityPlayer player) {
-      super.clearPlayerState(player);
-      if(player == null || player == this.getPlayerInstance()) {
-         this.isFlyActiveByMod = false;
-         this.lastUndressed = false;
-         this.isLastCreativeState = false;
-      }
-   }
-
    public void registerSoundHandler() {
       if(GraviSuite.audioManager != null) {
          GraviSuite.audioManager.initialize();
@@ -89,7 +46,9 @@ public class ClientProxy extends ServerProxy {
 
    @Override
    public void onClientPlayerTick(EntityPlayer player) {
-      ClientTickHandler.onTickPlayer(player);
+      if(player != null && player == this.getPlayerInstance()) {
+         ClientTickHandler.onTickPlayer(player);
+      }
    }
 
    @Override

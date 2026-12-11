@@ -205,10 +205,11 @@ public class ItemVajra extends ItemTool implements IElectricItem {
    }
 
    public boolean hitEntity(ItemStack itemstack, EntityLivingBase entityliving, EntityLivingBase attacker) {
+      DamageSource damageSource = attacker instanceof EntityPlayer ? DamageSource.causePlayerDamage((EntityPlayer)attacker) : DamageSource.causeMobDamage(attacker);
       if(ElectricItem.manager.use(itemstack, (double)(this.energyPerOperation * 2), attacker)) {
-         entityliving.attackEntityFrom(DamageSource.causePlayerDamage((EntityPlayer)attacker), 25.0F);
+         entityliving.attackEntityFrom(damageSource, 25.0F);
       } else {
-         entityliving.attackEntityFrom(DamageSource.causePlayerDamage((EntityPlayer)attacker), 1.0F);
+         entityliving.attackEntityFrom(damageSource, 1.0F);
       }
 
       return false;

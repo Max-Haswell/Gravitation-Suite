@@ -101,10 +101,11 @@ public class ItemAdvChainsaw extends ItemTool implements IElectricItem {
    }
 
    public boolean hitEntity(ItemStack itemstack, EntityLivingBase entityliving, EntityLivingBase attacker) {
+      DamageSource damageSource = attacker instanceof EntityPlayer ? DamageSource.causePlayerDamage((EntityPlayer)attacker) : DamageSource.causeMobDamage(attacker);
       if(ElectricItem.manager.use(itemstack, (double)this.energyPerOperation, attacker)) {
-         entityliving.attackEntityFrom(DamageSource.causePlayerDamage((EntityPlayer)attacker), 13.0F);
+         entityliving.attackEntityFrom(damageSource, 13.0F);
       } else {
-         entityliving.attackEntityFrom(DamageSource.causePlayerDamage((EntityPlayer)attacker), 1.0F);
+         entityliving.attackEntityFrom(damageSource, 1.0F);
       }
 
       return false;
@@ -116,9 +117,9 @@ public class ItemAdvChainsaw extends ItemTool implements IElectricItem {
          Entity entity = event.target;
          EntityPlayer player = event.entityPlayer;
          ItemStack itemstack = player.inventory.getStackInSlot(player.inventory.currentItem);
-         if(itemstack != null && itemstack.getItem() == this && entity instanceof IShearable && readToolMode(itemstack).intValue() == 0 && ElectricItem.manager.use(itemstack, (double)this.energyPerOperation, player)) {
+         if(itemstack != null && itemstack.getItem() == this && entity instanceof IShearable && readToolMode(itemstack).intValue() == 0) {
             IShearable target = (IShearable)entity;
-            if(target.isShearable(itemstack, entity.worldObj, (int)entity.posX, (int)entity.posY, (int)entity.posZ)) {
+            if(target.isShearable(itemstack, entity.worldObj, (int)entity.posX, (int)entity.posY, (int)entity.posZ) && ElectricItem.manager.use(itemstack, (double)this.energyPerOperation, player)) {
                ArrayList drops = target.onSheared(itemstack, entity.worldObj, (int)entity.posX, (int)entity.posY, (int)entity.posZ, EnchantmentHelper.getEnchantmentLevel(Enchantment.fortune.effectId, itemstack));
 
                for(int i = 0; i < drops.size(); ++i) {
