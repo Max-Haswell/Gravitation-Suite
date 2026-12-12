@@ -98,8 +98,8 @@ public class ItemVajra extends ItemTool implements IElectricItem {
          try {
             int metaData = world.getBlockMetadata(i, j, k);
             Block block = world.getBlock(i, j, k);
-            if(block != Blocks.bedrock && block != Blocks.mob_spawner && block.canHarvestBlock(entityplayer, metaData) && block.getItemDropped(metaData, world.rand, 1) != null) {
-               if(!ElectricItem.manager.canUse(itemstack, (double)this.energyPerOperation)) {
+            if(block != Blocks.bedrock && block != Blocks.mob_spawner && block.canHarvestBlock(entityplayer, metaData) && (entityplayer.capabilities.isCreativeMode || block.getItemDropped(metaData, world.rand, 1) != null)) {
+               if(!entityplayer.capabilities.isCreativeMode && !ElectricItem.manager.canUse(itemstack, (double)this.energyPerOperation)) {
                   boolean var25 = false;
                   return var25;
                }

@@ -312,9 +312,15 @@ public class AudioManagerClient extends AudioManager {
    }
 
    public static void playSound(Object obj, PositionSpec positionSpec, String soundName) {
-      ResourceLocation soundFile = new ResourceLocation("gravisuite", soundName);
+      if(GraviSuite.disableSounds) {
+         return;
+      }
+
       AudioPosition position = AudioPosition.getFrom(obj, positionSpec);
-      FMLClientHandler.instance().getClient().getSoundHandler().playSound(new PositionedSoundRecord(soundFile, 1.0F, 1.0F, position.x, position.y, position.z));
+      if(position != null) {
+         ResourceLocation soundFile = new ResourceLocation("gravisuite", soundName);
+         FMLClientHandler.instance().getClient().getSoundHandler().playSound(new PositionedSoundRecord(soundFile, 1.0F, 1.0F, position.x, position.y, position.z));
+      }
    }
 
    public float getMasterVolume() {

@@ -11,7 +11,7 @@ on:
       release_tag:
         description: Stable release tag to build and publish
         required: true
-        default: v2.0.30
+        default: v2.0.31
         type: string
 
 permissions:

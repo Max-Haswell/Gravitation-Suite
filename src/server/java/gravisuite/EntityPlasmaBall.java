@@ -4,6 +4,7 @@ import com.gamerforea.eventhelper.fake.FakePlayerContainer;
 import com.gamerforea.eventhelper.fake.FakePlayerContainerEntity;
 import com.gamerforea.eventhelper.util.EventUtils;
 import com.gamerforea.eventhelper.util.FastUtils;
+import com.gamerforea.gravisuite.EventConfig;
 import com.gamerforea.gravisuite.ModUtils;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -253,7 +254,7 @@ public class EntityPlasmaBall extends EntityThrowable
 				try
 				{
 					// TODO gamerforEA code start
-					if (this.fake.cantBreak(curPosX, curPosY, curPosZ))
+					if (EventConfig.relocatorFromEvent && this.fake.cantBreak(curPosX, curPosY, curPosZ))
 					{
 						this.setDead();
 						return;
@@ -284,7 +285,7 @@ public class EntityPlasmaBall extends EntityThrowable
 					}
 
 					// TODO gamerforEA code start
-					if (EventUtils.cantBreak(FastUtils.getFake(targetServer, this.fake.getPlayer()), MathHelper.floor_double(this.targetTpPoint.x), MathHelper.floor_double(this.targetTpPoint.y), MathHelper.floor_double(this.targetTpPoint.z)))
+					if (EventConfig.relocatorToEvent && EventUtils.cantBreak(FastUtils.getFake(targetServer, this.fake.getPlayer()), MathHelper.floor_double(this.targetTpPoint.x), MathHelper.floor_double(this.targetTpPoint.y), MathHelper.floor_double(this.targetTpPoint.z)))
 					{
 						this.setDead();
 						return;

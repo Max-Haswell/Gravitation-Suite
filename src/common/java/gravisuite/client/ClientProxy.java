@@ -56,7 +56,7 @@ public class ClientProxy extends ServerProxy {
       if(GraviSuite.isSimulating()) {
          return;
       }
-      if(!jetpackActive) {
+      if(GraviSuite.disableSounds || !jetpackActive) {
          this.stopJetpackAudio(player);
          return;
       }

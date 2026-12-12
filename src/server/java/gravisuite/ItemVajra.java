@@ -103,9 +103,9 @@ public class ItemVajra extends ItemTool implements IElectricItem
 			{
 				int meta = world.getBlockMetadata(x, y, z);
 				Block block = world.getBlock(x, y, z);
-				if (block != Blocks.bedrock && block != Blocks.mob_spawner && block.canHarvestBlock(player, meta) && block.getItemDropped(meta, world.rand, 1) != null)
+				if (block != Blocks.bedrock && block != Blocks.mob_spawner && block.canHarvestBlock(player, meta) && (player.capabilities.isCreativeMode || block.getItemDropped(meta, world.rand, 1) != null))
 				{
-					if (!ElectricItem.manager.canUse(itemstack, this.energyPerOperation))
+					if (!player.capabilities.isCreativeMode && !ElectricItem.manager.canUse(itemstack, this.energyPerOperation))
 						return false;
 
 					if (GraviSuite.isSimulating())
@@ -136,7 +136,16 @@ public class ItemVajra extends ItemTool implements IElectricItem
 						if (breakEvent.isCanceled())
 							return false;
 						boolean dropFlag = false;
-						if (silkHarvest)
+						if (player.capabilities.isCreativeMode)
+						{
+							block.onBlockHarvested(world, x, y, z, meta, player);
+							if (block.removedByPlayer(world, player, x, y, z, true))
+							{
+								block.onBlockDestroyedByPlayer(world, x, y, z, meta);
+								dropFlag = true;
+							}
+						}
+						else if (silkHarvest)
 						{
 							block.onBlockHarvested(world, x, y, z, meta, player);
 							if (block.removedByPlayer(world, player, x, y, z, true))
@@ -175,6 +184,7 @@ public class ItemVajra extends ItemTool implements IElectricItem
 						{
 							world.func_147479_m(x, y, z);
 							world.playAuxSFX(2001, x, y, z, Block.getIdFromBlock(block) + (meta << 12));
+							if (!player.capabilities.isCreativeMode)
 							ElectricItem.manager.use(itemstack, this.energyPerOperation, player);
 						}
 					}
