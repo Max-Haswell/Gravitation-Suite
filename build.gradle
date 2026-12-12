@@ -27,7 +27,7 @@ apply plugin: 'forge'
 
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 
-ext.releaseVersion = "2.0.32"
+ext.releaseVersion = "2.0.33"
 ext.mcmodVersion = "1.7.10-${releaseVersion}"
 version = "v${releaseVersion}"
 group = "gravisuite"
@@ -139,7 +139,7 @@ task verifyLocalization {
 			if (!missingItemKeys.isEmpty() || !invalidItemKeysFound.isEmpty()) {
 				throw new GradleException("${localeFile.name} has invalid simple-item keys; missing ${missingItemKeys}, obsolete ${invalidItemKeysFound}.")
 			}
-			['block.relocatorPortal.name', 'item.sonicLauncher.name', 'item.sonicLauncher.tooltip', 'message.relocator.text.noPoint', 'message.sonicLauncher.text.noRelocator'].each { requiredKey ->
+			['block.relocatorPortal.name', 'item.sonicLauncher.name', 'item.sonicLauncher.tooltip', 'message.relocator.text.noPoint', 'message.sonicLauncher.text.noRelocator', 'gui.relocator.tooltip.hotkey', 'gui.relocator.tooltip.dimension', 'gui.relocator.tooltip.height', 'gui.relocator.tooltip.x', 'gui.relocator.tooltip.z', 'gui.relocator.tooltip.unknown'].each { requiredKey ->
 				if (!keys.contains(requiredKey)) {
 					throw new GradleException("${localeFile.name} is missing '${requiredKey}'.")
 				}

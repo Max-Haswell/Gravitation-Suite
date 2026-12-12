@@ -178,12 +178,15 @@ public class GuiRelocatorDisplay extends GuiContainer {
                      hotKey = 0;
                   }
 
-                  toolTipData.add(EnumChatFormatting.GOLD + "Hotkey: " + hotKey);
+                  toolTipData.add(EnumChatFormatting.GOLD + Helpers.formatMessage("gui.relocator.tooltip.hotkey") + ": " + hotKey);
                   WorldProvider provider = DimensionManager.getProvider(tmpPoint.dimID);
-                  toolTipData.add("Dimension: " + (provider == null ? "Unknown (" + tmpPoint.dimID + ")" : provider.getDimensionName()));
-                  toolTipData.add("Height: " + MathHelper.floor_double(tmpPoint.y));
-                  toolTipData.add("X: " + MathHelper.floor_double(tmpPoint.x));
-                  toolTipData.add("Z: " + MathHelper.floor_double(tmpPoint.z));
+                  String dimensionName = provider == null
+                     ? Helpers.formatMessage("gui.relocator.tooltip.unknown") + " (" + tmpPoint.dimID + ")"
+                     : provider.getDimensionName();
+                  toolTipData.add(Helpers.formatMessage("gui.relocator.tooltip.dimension") + ": " + dimensionName);
+                  toolTipData.add(Helpers.formatMessage("gui.relocator.tooltip.height") + ": " + MathHelper.floor_double(tmpPoint.y));
+                  toolTipData.add(Helpers.formatMessage("gui.relocator.tooltip.x") + ": " + MathHelper.floor_double(tmpPoint.x));
+                  toolTipData.add(Helpers.formatMessage("gui.relocator.tooltip.z") + ": " + MathHelper.floor_double(tmpPoint.z));
                   int realMouseX = this.mouseX - xStart;
                   int realMouseY = this.mouseY - yStart;
                   Helpers.renderTooltip(realMouseX - 2, realMouseY, toolTipData);

@@ -24,6 +24,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.EnumRarity;
@@ -32,14 +33,19 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemTool;
 import net.minecraft.item.Item.ToolMaterial;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S23PacketBlockChange;
 import net.minecraft.stats.StatList;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.IShearable;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.EntityInteractEvent;
+import net.minecraftforge.event.world.BlockEvent;
 
 public class ItemAdvChainsaw extends ItemTool implements IElectricItem {
    private int maxCharge;
@@ -141,35 +147,110 @@ public class ItemAdvChainsaw extends ItemTool implements IElectricItem {
    }
 
    public boolean onBlockStartBreak(ItemStack itemstack, int x, int y, int z, EntityPlayer player) {
-      if(!GraviSuite.isSimulating()) {
+      if(!GraviSuite.isSimulating() || readToolMode(itemstack).intValue() != 0) {
          return false;
-      } else if(readToolMode(itemstack).intValue() != 0) {
+      }
+
+      World world = player.worldObj;
+      Block block = world.getBlock(x, y, z);
+      if(!(block instanceof IShearable)) {
          return false;
-      } else {
-         Block block = player.worldObj.getBlock(x, y, z);
-         if(block instanceof IShearable) {
-            IShearable target = (IShearable)block;
-            if(target.isShearable(itemstack, player.worldObj, x, y, z) && ElectricItem.manager.canUse(itemstack, (double)this.energyPerOperation)) {
-               ArrayList drops = target.onSheared(itemstack, player.worldObj, x, y, z, EnchantmentHelper.getEnchantmentLevel(Enchantment.fortune.effectId, itemstack));
+      }
 
-               if(drops != null) {
-                  for(int i = 0; i < drops.size(); ++i) {
-                     ItemStack stack = (ItemStack)drops.get(i);
-                     float f = 0.7F;
-                     double d = (double)(Item.itemRand.nextFloat() * f) + (double)(1.0F - f) * 0.5D;
-                     double d1 = (double)(Item.itemRand.nextFloat() * f) + (double)(1.0F - f) * 0.5D;
-                     double d2 = (double)(Item.itemRand.nextFloat() * f) + (double)(1.0F - f) * 0.5D;
-                     EntityItem entityitem = new EntityItem(player.worldObj, (double)x + d, (double)y + d1, (double)z + d2, stack);
-                     entityitem.delayBeforeCanPickup = 10;
-                     player.worldObj.spawnEntityInWorld(entityitem);
-                  }
-               }
+      IShearable target = (IShearable)block;
+      if(!target.isShearable(itemstack, world, x, y, z) || !ElectricItem.manager.canUse(itemstack, (double)this.energyPerOperation)) {
+         return false;
+      }
 
-               player.addStat(StatList.mineBlockStatArray[Block.getIdFromBlock(block)], 1);
+      float blockHardness = block.getBlockHardness(world, x, y, z);
+      if(blockHardness < 0.0F) {
+         return false;
+      }
+
+      if(ServerEventHelper.cantBreakBlock(player, x, y, z)) {
+         syncBlockToPlayer(player, world, x, y, z);
+         return true;
+      }
+
+      Block currentBlock = world.getBlock(x, y, z);
+      if(currentBlock != block || !(currentBlock instanceof IShearable)) {
+         return false;
+      }
+      target = (IShearable)currentBlock;
+      if(!target.isShearable(itemstack, world, x, y, z)) {
+         return false;
+      }
+      blockHardness = block.getBlockHardness(world, x, y, z);
+      if(blockHardness < 0.0F) {
+         return false;
+      }
+
+      // Forge fires the primary BreakEvent before calling onBlockStartBreak for EntityPlayerMP.
+      // Post it here only for non-MP server players to avoid firing that event twice.
+      BlockEvent.BreakEvent breakEvent = null;
+      if(!(player instanceof EntityPlayerMP)) {
+         breakEvent = new BlockEvent.BreakEvent(x, y, z, world, block, world.getBlockMetadata(x, y, z), player);
+         MinecraftForge.EVENT_BUS.post(breakEvent);
+         if(breakEvent.isCanceled()) {
+            return true;
+         }
+      }
+
+      int metadata = world.getBlockMetadata(x, y, z);
+      boolean canHarvest = ForgeHooks.canHarvestBlock(block, player, metadata);
+      boolean silkHarvest = block.canSilkHarvest(world, player, x, y, z, metadata) && EnchantmentHelper.getSilkTouchModifier(player);
+      int defaultExperience = !canHarvest || silkHarvest
+         ? 0
+         : block.getExpDrop(world, block.getDamageValue(world, x, y, z), EnchantmentHelper.getFortuneModifier(player));
+      ArrayList drops = target.onSheared(itemstack, world, x, y, z, EnchantmentHelper.getEnchantmentLevel(Enchantment.fortune.effectId, itemstack));
+      block.onBlockHarvested(world, x, y, z, metadata, player);
+      if(!block.removedByPlayer(world, player, x, y, z, canHarvest)) {
+         syncBlockToPlayer(player, world, x, y, z);
+         return true;
+      }
+
+      block.onBlockDestroyedByPlayer(world, x, y, z, metadata);
+      if(blockHardness > 0.0F) {
+         this.onBlockDestroyed(itemstack, world, block, x, y, z, player);
+      }
+      if(!player.capabilities.isCreativeMode) {
+         int experience = breakEvent == null ? defaultExperience : breakEvent.getExpToDrop();
+         block.dropXpOnBlockBreak(world, x, y, z, experience);
+      }
+
+      if(drops != null) {
+         for(int i = 0; i < drops.size(); ++i) {
+            ItemStack stack = (ItemStack)drops.get(i);
+            if(stack == null) {
+               continue;
+            }
+            float f = 0.7F;
+            double d = (double)(Item.itemRand.nextFloat() * f) + (double)(1.0F - f) * 0.5D;
+            double d1 = (double)(Item.itemRand.nextFloat() * f) + (double)(1.0F - f) * 0.5D;
+            double d2 = (double)(Item.itemRand.nextFloat() * f) + (double)(1.0F - f) * 0.5D;
+            EntityItem entityitem = new EntityItem(world, (double)x + d, (double)y + d1, (double)z + d2, stack);
+            entityitem.delayBeforeCanPickup = 10;
+            world.spawnEntityInWorld(entityitem);
+         }
+      }
+
+      player.addStat(StatList.mineBlockStatArray[Block.getIdFromBlock(block)], 1);
+      world.func_147479_m(x, y, z);
+      world.playAuxSFX(2001, x, y, z, Block.getIdFromBlock(block) + (metadata << 12));
+      return true;
+   }
+
+   private static void syncBlockToPlayer(EntityPlayer player, World world, int x, int y, int z) {
+      if(player instanceof EntityPlayerMP) {
+         EntityPlayerMP playerMP = (EntityPlayerMP)player;
+         playerMP.playerNetServerHandler.sendPacket(new S23PacketBlockChange(x, y, z, world));
+         TileEntity tileEntity = world.getTileEntity(x, y, z);
+         if(tileEntity != null) {
+            Packet packet = tileEntity.getDescriptionPacket();
+            if(packet != null) {
+               playerMP.playerNetServerHandler.sendPacket(packet);
             }
          }
-
-         return false;
       }
    }
 
