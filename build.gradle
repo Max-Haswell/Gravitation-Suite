@@ -27,7 +27,7 @@ apply plugin: 'forge'
 
 [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
 
-ext.releaseVersion = "2.0.29"
+ext.releaseVersion = "2.0.30"
 ext.mcmodVersion = "1.7.10-${releaseVersion}"
 version = "v${releaseVersion}"
 group = "gravisuite"
