@@ -67,7 +67,7 @@ public final class UpdateChecker {
                if(comparison > 0) {
                   GraviSuite.addWarning("Доступна новая версия Gravitation Suite: " + formatVersion(latest) + " (у вас " + formatVersion(installed) + "). Скачать: " + RELEASES_PAGE);
                } else if(comparison == 0) {
-                  GraviSuite.addLog("You are using the latest release (" + latestTag + ").");
+                  GraviSuite.addLog("Проверка обновлений: установлена актуальная версия " + formatVersion(installed) + " (последний релиз " + formatVersion(latest) + ").");
                } else {
                   GraviSuite.addLog("Installed version " + currentVersion + " is newer than the latest published release " + latestTag + ".");
                }
