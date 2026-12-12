@@ -201,7 +201,9 @@ public class ItemAdvancedJetPack extends ItemArmor implements IElectricItem, IMe
                      }
 
                      maxHoverY *= 2.0D;
-                     use(itemstack, energyPerTick * boostMultiplier);
+                     if(!player.capabilities.isCreativeMode) {
+                        use(itemstack, energyPerTick * boostMultiplier);
+                     }
                   }
                }
             }

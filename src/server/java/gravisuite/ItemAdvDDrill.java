@@ -210,7 +210,7 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem
 						{
 							for (int zPos = z - zRange; zPos <= z + zRange; ++zPos)
 							{
-								if (ElectricItem.manager.canUse(stack, this.energyPerOperation))
+								if (player.capabilities.isCreativeMode || ElectricItem.manager.canUse(stack, this.energyPerOperation))
 								{
 									Block localBlock = world.getBlock(xPos, yPos, zPos);
 									if (localBlock != null && this.canHarvestBlock(localBlock, stack))
