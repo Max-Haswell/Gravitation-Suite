@@ -328,7 +328,7 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem {
                }
 
                if(lowPower.booleanValue()) {
-                  ServerProxy.sendPlayerMessage(player, "Not enough energy to complete this operation !");
+                  ServerProxy.sendPlayerMessage(player, "message.text.noenergy");
                }
 
                return true;

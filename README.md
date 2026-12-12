@@ -1,11 +1,11 @@
 # Gravitation Suite for Minecraft 1.7.10
 
-Configured release version: **v2.0.28**. Download published client and server jars from [GitHub Releases](https://github.com/Max-Haswell/Gravitation-Suite/releases). Increment the patch version for each subsequent release.
+Configured release version: **v2.0.29**. Download published client and server jars from [GitHub Releases](https://github.com/Max-Haswell/Gravitation-Suite/releases). Increment the patch version for each subsequent release.
 
 With JDK 8 installed, run `bash gradlew setupDecompWorkspace build` (Windows: `gradlew.bat setupDecompWorkspace build`) to initialize the Minecraft 1.7.10 Forge workspace and create/reobfuscate both jars in `build/libs`:
 
-- `Gravitation.Suite-v2.0.28-client.jar` — no EventHelper integration or runtime requirement.
-- `Gravitation.Suite-v2.0.28-server.jar` — server-side protection integration; requires EventHelper installed separately on the server.
+- `Gravitation.Suite-v2.0.29-client.jar` — no EventHelper integration or runtime requirement.
+- `Gravitation.Suite-v2.0.29-server.jar` — server-side protection integration; requires EventHelper installed separately on the server.
 
 For multiplayer, use the client jar on players and the server jar on the server. Do not install both variants together: they share the `GraviSuite` mod ID. The release workflow publishes both jars for stable `vX.Y.Z` tags, with a commit-linked **«Внесённые изменения»** table. Release descriptions must be in Russian: use a Russian commit subject or add a single-line `Release-Note-RU: ...` commit trailer. The workflow rejects entries without Cyrillic text. Prerelease versions are rejected by the build.
 

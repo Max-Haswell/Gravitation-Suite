@@ -281,7 +281,7 @@ public class ItemAdvDDrill extends ItemTool implements IElectricItem
 					}
 
 					if (lowPower)
-						ServerProxy.sendPlayerMessage(player, "Not enough energy to complete this operation !");
+						ServerProxy.sendPlayerMessage(player, "message.text.noenergy");
 					else if (!GraviSuite.isSimulating())
 						world.playAuxSFX(2001, x, y, z, Block.getIdFromBlock(block) + (meta << 12));
 
